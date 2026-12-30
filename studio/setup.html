@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Set up Drama Studio</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="/icon.png">
+<link rel="stylesheet" href="/fonts/fonts.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#16161a);--ink:light-dark(#14141a,#f3f3f0);--dim:light-dark(#5c5c66,#a5a5ae);--rule:light-dark(#d9d9de,#36363e);--soft:light-dark(#f3f4f6,#202026);--line:light-dark(#257de0,#338ced);--wash:light-dark(#e4f0fd,#17293d);--live:#d81f66;--good:light-dark(#0a7d1c,#3ecf55);--warn:light-dark(#8a5a00,#fbb315);--bad:light-dark(#c42b2c,#ff8080);--display:"Dela Gothic One","Hiragino Sans","Yu Gothic UI",sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Zen Kaku Gothic New","Hiragino Sans","Yu Gothic UI",system-ui,sans-serif}
+h1,h2,h3,p,ul{margin:0;padding:0}ul{list-style:none}
+h1{font:400 clamp(30px,5vw,50px)/1.08 var(--display);text-wrap:balance}h2{font:400 22px/1.15 var(--display)}
+a{color:inherit;text-underline-offset:3px}
+button{font:inherit;font-weight:700;min-height:48px;padding:10px 20px;border:2px solid var(--ink);border-radius:4px;background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{background:var(--soft)}button.go{background:var(--ink);color:var(--bg)}button.go:hover{opacity:.86}button:disabled{opacity:.45;cursor:default}
+button.quiet{border-color:transparent;background:none;font-weight:500;text-decoration:underline;text-underline-offset:3px;padding-inline:8px}
+:focus-visible{outline:3px solid var(--line);outline-offset:2px}
+.dim{color:var(--dim)}small{font-size:14px}
+header{background:#14141a;color:#fff;padding:clamp(24px,5vw,56px) clamp(18px,5vw,64px);background-image:radial-gradient(circle,#2f2f39 1.4px,transparent 1.6px);background-size:9px 9px}
+header>div{max-width:980px;margin-inline:auto}main{max-width:calc(980px + 2*clamp(18px,5vw,64px));margin-inline:auto}header>div{display:grid;gap:14px}header .brand{font:400 18px/1 var(--display)}header p{max-width:62ch}header code{background:#2b2b34;padding:2px 7px;border-radius:3px;overflow-wrap:anywhere}
+main{padding:clamp(22px,4vw,44px) clamp(18px,5vw,64px) 64px;display:grid;gap:34px}main>section{display:grid;gap:14px}
+.card{border:4px solid var(--ink);padding:clamp(18px,3vw,30px);display:grid;gap:18px}
+.row{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
+label.tick{display:grid;grid-template-columns:26px minmax(0,1fr);gap:12px;align-items:start;cursor:pointer}label.tick input{width:24px;height:24px;margin:1px 0 0;accent-color:var(--line)}
+label.tick b{display:block}
+.run{background:var(--live);color:#fff;padding:clamp(18px,3vw,30px);display:grid;gap:16px}.run :focus-visible{outline-color:#fff}
+.run.calm{background:var(--soft);color:var(--ink)}
+.run .top{display:flex;justify-content:space-between;align-items:baseline;gap:6px 20px;flex-wrap:wrap}.run .pct{font:400 clamp(34px,6vw,54px)/1 var(--display);font-variant-numeric:tabular-nums}
+.bar{height:20px;border:2px solid currentColor;border-radius:3px;overflow:hidden}.bar i{display:block;height:100%;background:currentColor;width:0;transition:width .5s linear}.bar.thin{height:10px;border-width:1.5px}
+.bar.busy i{width:100%!important;background:repeating-linear-gradient(115deg,currentColor 0 12px,transparent 12px 24px);background-size:200% 100%;animation:slide 14s linear infinite}@keyframes slide{to{background-position:-400px 0}}
+.run button{background:#14141a;border-color:#14141a;color:#fff}.run.calm button.go{background:var(--ink);border-color:var(--ink);color:var(--bg)}.run.calm button:not(.go){background:none;border-color:var(--ink);color:var(--ink)}
+.now{display:grid;gap:8px}.now .top{font-weight:700}.num{font-variant-numeric:tabular-nums}
+.list li{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:2px 12px;padding:12px 0;border-top:1.5px solid var(--rule);align-items:start}.list li:last-child{border-bottom:1.5px solid var(--rule)}
+.list svg{width:22px;height:22px;margin-top:2px}.list .ok{color:var(--good)}.list .warn{color:var(--warn)}.list .bad{color:var(--bad)}.list .wait{color:var(--dim)}
+.list .found{text-align:right;color:var(--dim);font-variant-numeric:tabular-nums}.list .more{grid-column:2/-1}.list li.more-ok .more{color:var(--dim)}
+details{grid-column:2/-1}summary{cursor:pointer;color:var(--dim);font-size:14px;min-height:28px}details ul{padding:4px 0 6px;font-size:14px}details li{display:flex!important;justify-content:space-between;gap:12px;padding:5px 0!important;border:0!important}
+.err{border-left:6px solid var(--bad);padding:10px 14px;background:var(--soft);color:var(--ink);font-weight:500}
+[hidden]{display:none!important}
+@media (max-width:560px){.list li{grid-template-columns:24px minmax(0,1fr)}.list .found{grid-column:2;text-align:left}}
+@media (prefers-reduced-motion:reduce){.bar i{transition:none}.bar.busy i{animation:none}}
+</style>
+</head>
+<body>
+<header><div>
+<p class="brand">Drama Studio</p>
+<h1 id="h">Getting ready</h1>
+<p id="intro">Checking this computer.</p>
+</div></header>
+<main>
+<section id="allow" class="card" hidden>
+<h2>Before you allow it</h2>
+<p>The app is free. The models that draw and speak belong to their makers, and these are their rules.</p>
+<label class="tick"><input type="checkbox" id="t1"><span><b>I am not in the European Union, the United Kingdom, South Korea or the United States.</b>MiniMax doesn't license H3, the video model, for those places. That includes the videos it makes: they can't be used or shown there. I accept the <a id="h3" target="_blank" rel="noopener">MiniMax H3 licence</a> and its rules of use.</span></label>
+<label class="tick"><input type="checkbox" id="t2"><span><b>I won't earn money with the voices.</b>Fish Audio's voice model is free for personal use and research only. I accept the <a id="fish" target="_blank" rel="noopener">Fish Audio licence</a>.</span></label>
+<label class="tick"><input type="checkbox" id="t3"><span><b>I'll use it honestly.</b>I only copy a voice with that person's permission, I say that my videos are made with AI, and I don't make anything that harms or deceives people.</span></label>
+<div class="row"><button class="go" id="yes" disabled>Allow</button><button id="no">Not now</button><small class="dim" id="tickhint">Tick all three to go on.</small></div>
+</section>
+<section id="run" class="run calm" hidden aria-label="Progress">
+<div class="top"><h2 id="what" aria-live="polite">Download prerequisites</h2><span class="pct" id="pct" hidden>0%</span></div>
+<div class="bar" id="allbar" role="progressbar" aria-label="Whole setup" aria-valuemin="0" aria-valuemax="100" hidden><i></i></div>
+<p id="sums" class="num"></p>
+<div class="now" id="now" hidden><div class="top"><span id="item"></span><span id="itemnum" class="num"></span></div><div class="bar thin" id="itembar" role="progressbar" aria-label="This file" aria-valuemin="0" aria-valuemax="100"><i></i></div></div>
+<p id="err" class="err" role="alert" hidden></p>
+<div class="row" id="buttons"></div>
+</section>
+<section id="pc" hidden><h2>This computer</h2><ul class="list" id="computer"></ul></section>
+<section id="needs" hidden><h2>What the app needs</h2><ul class="list" id="parts"></ul></section>
+<section id="gone" class="card" hidden><h2>Setup closed</h2><p>Nothing more will be downloaded. What has arrived so far is kept. To go on later, start Drama Studio again.</p></section>
+</main>
+<script>
+const $ = id => document.getElementById(id), GB = 1e9;
+const size = n => n >= GB ? (n / GB).toFixed(1) + " GB" : n >= 1e6 ? Math.round(n / 1e6) + " MB" : n ? Math.max(1, Math.round(n / 1e3)) + " KB" : "";
+const time = s => s < 90 ? "about a minute left" : s < 5400 ? `about ${Math.round(s / 60)} minutes left` : `about ${(s / 3600).toFixed(1)} hours left`;
+const make = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids.filter(k => k != null)); return e; };
+const SIGN = {ok: '<path d="M4 12.5 10 18 20 6"/>', warn: '<path d="M12 3 22 20H2Z"/><path d="M12 10v4M12 17v.5"/>', bad: '<path d="M5 5 19 19M19 5 5 19"/>', wait: '<circle cx="12" cy="12" r="8" stroke-dasharray="3 4"/>'};
+const NAMED = {ok: "Ready", warn: "Works, with a warning", bad: "Problem", wait: "Not here yet"};
+const sign = k => { const s = make("span", {className: k}); s.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="${NAMED[k]}">${SIGN[k]}</svg>`; return s; };
+let last = null, moving = false, closed = false, drawn = {};
+
+async function act(action) {
+  const r = await fetch("/do", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({action})});
+  const a = await r.json();
+  if (a.error) { $("err").textContent = a.error; $("err").hidden = false; }
+  return !a.error;
+}
+const button = (text, go, fn) => make("button", {className: go ? "go" : "", textContent: text, onclick: async e => { e.target.disabled = true; await fn(); await look(); e.target.disabled = false; }});
+
+/* The studio takes this same address over as soon as it is ready. */
+async function open() {
+  if (!await act("open")) return;
+  moving = true; $("h").textContent = "Opening the studio"; $("intro").textContent = "One moment."; $("run").hidden = true;
+  for (let i = 0; i < 150; i++) {
+    await new Promise(r => setTimeout(r, 700));
+    try { if ((await (await fetch("/hello")).json()).studio) return location.reload(); } catch {}
+  }
+  $("intro").textContent = "The studio is taking too long. Close this window and start Drama Studio again.";
+}
+async function stop() { await act("quit"); closed = true; for (const id of ["allow", "run", "pc", "needs"]) $(id).hidden = true; $("gone").hidden = false; $("h").textContent = "See you later"; $("intro").textContent = "You can close this window."; }
+
+function bar(id, part) {
+  const b = $(id), busy = part == null; b.classList.toggle("busy", busy);
+  b.firstElementChild.style.width = (busy ? 100 : Math.min(100, part * 100)) + "%";
+  busy ? b.removeAttribute("aria-valuenow") : b.setAttribute("aria-valuenow", Math.floor(part * 100));
+}
+function once(key, value, fn) { const v = JSON.stringify(value); if (drawn[key] !== v) { drawn[key] = v; fn(); } }
+
+function show(d) {
+  const s = d.state, going = s.phase === "working", todo = d.fetch.bytes, ready = d.agreed && !d.missing && !going;
+  $("allow").hidden = d.agreed; $("run").hidden = !d.agreed; $("pc").hidden = $("needs").hidden = false;
+  $("h3").href = d.terms.h3; $("fish").href = d.terms.fish;
+  $("h").textContent = ready ? "Your studio is ready" : going ? "Setting up your studio" : "Set up your studio";
+  $("intro").replaceChildren(...ready ? ["Everything is here and checked."] : ["The first start downloads what the app needs. Everything goes into this one folder, and nothing else on this computer changes: ", make("code", {textContent: d.root})]);
+  const pct = s.total ? s.done / s.total : 0, begun = going || s.phase === "paused" || s.phase === "failed";
+  $("run").classList.toggle("calm", !going);
+  $("what").textContent = ready ? "All set" : s.phase === "paused" ? "Paused" : s.phase === "failed" ? "Stopped" : going ? s.total ? "Downloading prerequisites" : "Checking what is here" : "Download prerequisites";
+  $("allbar").hidden = !begun || ready; $("pct").hidden = !begun || ready || !s.total; $("pct").textContent = Math.floor(pct * 100) + "%"; bar("allbar", s.total ? pct : null);
+  $("sums").textContent = ready ? "Open the studio, or have every file read and checked once more." :
+    going ? [s.total ? `${size(s.done) || "0 MB"} of ${size(s.total)}` : "Files that are already in place are checked, not downloaded again", s.speed ? size(s.speed) + " a second" : "", s.left && s.speed ? time(s.left) : "", "One file at a time, each checked before the next."].filter(Boolean).join(" · ") :
+    `${size(todo)} to download${todo > 5 * GB ? ", which takes a while. You can pause, close this window or lose the connection: it carries on where it stopped." : "."}`;
+  $("now").hidden = !going || !s.item;
+  if (going && s.item) {
+    $("item").textContent = `${s.stage || "Working on"}: ${s.item}`;
+    $("itemnum").textContent = s.itemTotal ? `${size(s.itemDone) || "0 MB"} of ${size(s.itemTotal)}` : s.itemDone ? size(s.itemDone) : "";
+    bar("itembar", s.itemTotal ? s.itemDone / s.itemTotal : null);
+  }
+  const trouble = s.phase === "failed" ? s.error : d.blocked.length ? "This computer can't run Drama Studio yet. " + d.blocked.join(" ") : "";
+  once("err", trouble, () => { $("err").textContent = trouble || ""; $("err").hidden = !trouble; });
+  once("buttons", [d.agreed, s.phase, ready, d.blocked.length], () => $("buttons").replaceChildren(...
+    ready ? [button("Open Drama Studio", true, open), button("Check every file again", false, () => act("verify"))] :
+    going ? [button("Pause", true, () => act("pause"))] :
+    [Object.assign(button(s.phase === "paused" ? "Go on" : s.phase === "failed" ? "Try again" : "Download prerequisites", true, () => act("download")), {disabled: !!d.blocked.length}), button("Check this computer again", false, () => act("look")), button("Not now", false, stop)]));
+  once("computer", d.computer, () => $("computer").replaceChildren(...d.computer.map(r => make("li", {}, sign(r.state), make("b", {textContent: r.name}), make("span", {className: "found", textContent: r.found}), r.advice ? make("span", {className: "more", textContent: r.advice}) : null))));
+  once("parts", d.parts, () => $("parts").replaceChildren(...d.parts.map(p => make("li", {}, sign(p.ok ? "ok" : "wait"), make("b", {textContent: p.name}),
+    make("span", {className: "found", textContent: [p.found, size(p.size)].filter(Boolean).join(" · ")}),
+    p.items.length ? make("details", {}, make("summary", {textContent: "Show what's in it"}), make("ul", {}, ...p.items.map(i => make("li", {}, make("span", {textContent: i.name + (i.from ? ` (${i.from}, ${i.licence})` : "")}), make("span", {className: "num", textContent: i.ok ? "Ready" : size(i.size)}))))) : null))));
+  if (s.phase === "done" && ready && last && last !== "done") setTimeout(open, 1500);
+  last = s.phase;
+}
+async function look() {
+  if (moving || closed) return;
+  try { show(await (await fetch("/state")).json()); }
+  catch {
+    try { if ((await (await fetch("/hello")).json()).studio) return location.reload(); } catch {}
+    if (!closed) { $("h").textContent = "Setup has stopped"; $("intro").textContent = "Start Drama Studio again to go on. What has arrived is kept."; $("run").hidden = true; }
+  }
+}
+for (const id of ["t1", "t2", "t3"]) $(id).onchange = () => { $("yes").disabled = !($("t1").checked && $("t2").checked && $("t3").checked); $("tickhint").hidden = !$("yes").disabled; };
+$("yes").onclick = async () => { if (await act("allow")) { await look(); $("buttons").querySelector("button")?.focus(); } };
+$("no").onclick = stop;
+(async () => { for (;;) { await look(); if (closed || moving) return; await new Promise(r => setTimeout(r, last === "working" ? 800 : 2500)); } })();
+</script>
+</body>
+</html>

@@ -1,0 +1,52 @@
+# Starts Drama Studio on a fresh Windows PC and a fresh Mac, the way a new user would, and plays through a first day.
+# The video model isn't downloaded here: it is large, these machines have no suitable graphics card, and its licence doesn't cover the country they are in.
+name: Check
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  first-day:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: Windows, os: windows-latest, python: runtime\python\python.exe}
+          - {name: Mac, os: macos-15, python: runtime/python/bin/python3}
+    name: First day on ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    env:
+      STUDIO_ALLOW: "1"
+      STUDIO_ANY_COMPUTER: "1"
+      STUDIO_SKIP: models,agreement
+      STUDIO_COMFY_ARGS: --cpu
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Double-click (Windows)
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: call "Drama Studio (Windows).bat"
+      - name: Double-click (Mac)
+        if: runner.os == 'macOS'
+        run: ./"Drama Studio (Mac).command"
+      - name: Downloader tests
+        run: ${{ matrix.python }} tests/test_downloads.py
+      - name: Play through a first day
+        run: ${{ matrix.python }} tests/first_run.py
+      - name: Start again, and once more while it is open
+        run: |
+          ${{ matrix.python }} studio/launch.py --no-window
+          ${{ matrix.python }} studio/launch.py --no-window
+          ${{ matrix.python }} tests/first_run.py --no-voice --no-comfy
+      - name: Logs
+        if: always()
+        shell: bash
+        run: tail -n 60 studio/data/*.log || true

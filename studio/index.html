@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Drama Studio</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="/icon.png">
+<link rel="manifest" href="/app.webmanifest">
+<link rel="stylesheet" href="/fonts/fonts.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#16161a);--ink:light-dark(#14141a,#f3f3f0);--dim:light-dark(#5c5c66,#a5a5ae);--rule:light-dark(#d9d9de,#36363e);--soft:light-dark(#f3f4f6,#202026);--pencil:light-dark(#1f6fcb,#6bb0f7);--line:light-dark(#257de0,#338ced);--wash:light-dark(#e4f0fd,#17293d);--live:#d81f66;--livetext:light-dark(#c4175a,#ff7fae);--side:#14141a;--good:light-dark(#0a7d1c,#3ecf55);--warn:light-dark(#8a5a00,#fbb315);--bad:light-dark(#c42b2c,#ff8080);--display:"Dela Gothic One","Hiragino Sans","Yu Gothic UI",sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Zen Kaku Gothic New","Hiragino Sans","Yu Gothic UI",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}h1,h2,.big{font-family:var(--display);font-weight:400;line-height:1.1;text-wrap:balance}
+h1{font-size:clamp(30px,4vw,44px)}h2{font-size:22px}h3{font-size:16px;font-weight:700}
+a{color:inherit}img,video,canvas{display:block;max-width:100%}
+button,.btn{font:inherit;font-weight:700;min-height:44px;padding:8px 16px;border:2px solid var(--ink);border-radius:4px;background:var(--bg);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+button:hover,.btn:hover{background:var(--soft)}button.go{background:var(--ink);color:var(--bg)}button.go:hover{opacity:.86}
+button.quiet{border-color:transparent;background:none;padding-inline:10px;font-weight:500;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--rule)}button.quiet:hover{background:var(--soft)}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--line);outline-offset:2px}
+input,textarea,select{font:inherit;width:100%;min-height:44px;padding:9px 11px;border:1.5px solid var(--rule);border-radius:4px;background:var(--bg);color:var(--ink)}
+input:hover,textarea:hover,select:hover{border-color:var(--dim)}textarea{field-sizing:content;min-height:76px;resize:vertical}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0}
+.file:focus-within{outline:3px solid var(--line);outline-offset:2px}
+label.f{display:grid;gap:4px;align-content:start}label.f>span,.lab{font-size:14px;font-weight:700}
+small,.dim{font-size:14px;color:var(--dim)}
+input.name{font-family:var(--display);font-size:clamp(26px,3.6vw,40px);line-height:1.1;border-color:transparent;padding:4px 0;min-height:56px;background:none;border-radius:0}
+input.name:hover,input.name:focus{border-bottom-color:var(--rule)}input.name:focus{outline:none;border-bottom-color:var(--line)}
+#app{display:grid;grid-template-columns:248px minmax(0,1fr);height:100%}
+nav{background:var(--side);color:#fff;display:flex;flex-direction:column;padding:18px 12px 14px;overflow-y:auto;gap:2px}
+nav .brand{font-family:var(--display);font-size:21px;padding:4px 10px 16px}
+nav a,nav button{min-height:44px;color:#fff;text-decoration:none;display:flex;align-items:center;justify-content:flex-start;gap:8px;padding:6px 10px;border-radius:4px;border:0;background:none;font-weight:500;overflow-wrap:anywhere;flex:none;text-align:left}
+nav a:hover,nav button:hover{background:#2b2b34}nav a[aria-current]{background:#fff;color:#14141a;font-weight:700}
+nav .sub{padding-left:24px}nav .count{margin-left:auto;background:var(--live);color:#fff;border-radius:99px;padding:0 9px;font-size:14px;font-weight:700}
+nav .head{font-size:14px;color:#a9a9b4;padding:16px 10px 4px}
+nav .nr{display:flex;align-items:center;gap:2px;flex:none}nav .nr a{flex:1 1 0}nav .ic{width:34px;padding:0;justify-content:center;font-size:12px;font-variant-numeric:tabular-nums}.ic svg,.go svg,.row button svg{width:16px;height:16px;flex:none}nav .ic svg{width:18px;height:18px}
+.head2{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center}.head2 .name{flex:1 1 340px;width:auto}
+#film{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:clamp(14px,2vw,28px);border:0;background:#14141a;color:#fff;color-scheme:dark}#film[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:16px}#film::backdrop{background:#14141a}
+#film header{display:flex;justify-content:space-between;align-items:start;gap:12px 24px;flex-wrap:wrap}#film h2{font-size:clamp(22px,2.6vw,30px)}#film header p{color:#b9b9c4}#film button{background:none;border-color:#fff;color:#fff}#film button:hover{background:#2b2b34}#film :focus-visible{outline-color:#6bb0f7}#film a{color:#fff}
+#film .screen{display:grid;place-items:center;min-height:0}#film video{width:100%;height:100%;min-height:0;object-fit:contain;background:#000}#film .wait{width:min(420px,100%);display:grid;gap:12px;font-weight:700}#film .wait .bar{height:10px}#film .wait .bar i{transition:width .2s}
+#film footer{display:grid;gap:12px}.strip{display:flex;gap:8px;overflow-x:auto;padding:4px}.strip li{flex:none;display:flex}.strip .ep{writing-mode:vertical-rl;rotate:180deg;font-size:13px;color:#b9b9c4;justify-content:center;max-height:112px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#film .strip button{display:grid;gap:0;width:112px;padding:4px;border:3px solid #4a4a55;text-align:left;justify-content:stretch;font-size:14px;font-weight:500;line-height:1.35}.strip img,.strip .ph{width:100%;height:58px;object-fit:cover;margin-bottom:4px;background:#2b2b34}.strip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#film .strip small{color:#b9b9c4;font-variant-numeric:tabular-nums}#film .strip button[aria-current]{background:#fff;border-color:#fff;color:#14141a}#film .strip button[aria-current] small{color:#5c5c66}
+#film .notes{display:grid;gap:6px;font-size:15px;color:#d6d6dd}#film .notes button{min-height:36px;padding:4px 12px;font-size:14px}
+nav .mac{margin-top:auto;padding:18px 10px 4px;display:grid;gap:10px;font-size:14px;color:#fff}
+.bar{height:6px;background:color-mix(in srgb,currentColor 22%,transparent);border-radius:3px;overflow:hidden}.bar i{display:block;height:100%;background:currentColor;border-radius:3px}
+nav .bar{color:#6bb0f7;margin-top:4px}
+main{overflow-y:auto;overflow-x:clip}
+.pad{padding:clamp(20px,3vw,40px) clamp(16px,3.4vw,48px);display:grid;gap:22px;max-width:1340px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.between{justify-content:space-between}
+.stage{background:var(--live);color:#fff;padding:clamp(20px,3vw,40px) clamp(16px,3.4vw,48px)}
+.stage>div{max-width:1244px;display:flex;flex-wrap:wrap;gap:clamp(20px,3vw,44px);align-items:center}
+.stage .frame{height:clamp(260px,46vh,460px);max-width:100%;border:5px solid #14141a;background:#14141a;flex:none;overflow:hidden}
+.stage .frame>*{width:100%;height:100%;object-fit:cover}
+.stage .info{flex:1 1 300px;display:grid;gap:14px;justify-items:start}.stage h1{font-size:clamp(30px,4.6vw,52px)}
+.stage button{background:#14141a;border-color:#14141a;color:#fff}.stage :focus-visible{outline-color:#fff}
+.steps{display:flex;gap:5px;width:100%;max-width:460px}.steps i{flex:1;height:18px;border:2px solid #fff;border-radius:2px}.steps i.on{background:#fff}
+.stage .clock{font-size:19px;font-weight:700}
+.stage.idle{background:var(--soft);color:var(--ink);background-image:radial-gradient(circle,var(--rule) 1.4px,transparent 1.6px);background-size:9px 9px}
+.stage.idle .info{background:var(--bg);border:4px solid var(--ink);padding:clamp(18px,3vw,34px);flex:0 1 640px}
+.stage.idle button{background:var(--ink);border-color:var(--ink);color:var(--bg)}.stage.idle form{display:flex;gap:10px;width:100%;flex-wrap:wrap}.stage.idle input{flex:1 1 220px;width:auto}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,3.4vw,48px)}
+.sec{display:grid;gap:12px;align-content:start}
+.num{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.num .big{font-size:38px;font-variant-numeric:tabular-nums}
+.chart{height:150px;position:relative}.chart svg{display:block;overflow:visible}.chart text{fill:var(--dim);font-size:13px}
+.tip{position:absolute;top:-6px;pointer-events:none;background:var(--ink);color:var(--bg);font-size:14px;padding:3px 9px;border-radius:4px;white-space:nowrap;transform:translateX(-50%)}
+ul,ol{list-style:none;margin:0;padding:0}.pre{display:grid;gap:4px 28px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}.pre li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1.5px solid var(--rule)}
+.jobs li{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1.5px solid var(--rule)}.jobs li>div{flex:1}
+.jobs img,.jobs .ph{width:52px;height:64px;object-fit:cover;border:2px solid var(--ink);flex:none}.ph{background-color:var(--wash);background-image:radial-gradient(circle,var(--line) 1px,transparent 1.2px);background-size:6px 6px}
+.apps li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;font-size:15px;padding:5px 0}.apps .bar{grid-column:1/-1;color:var(--line)}
+.st{font-size:14px;font-weight:700;display:inline-flex;gap:6px;align-items:center;white-space:nowrap}.st svg{width:14px;height:14px;flex:none}
+.st.live{color:var(--livetext)}.st.done,.st.ok{color:var(--good)}.st.failed,.st.crit{color:var(--bad)}.st.warning{color:var(--warn)}.st.queued,.st.ready{color:var(--pencil)}.st.blank{color:var(--dim)}
+.board{display:flex;flex-wrap:wrap;gap:14px}
+.shot{display:flex;flex-direction:column;text-decoration:none;flex:var(--r) 1 calc(var(--r)*250px);max-width:calc(var(--r)*400px);min-width:150px;border:4px solid var(--ink);background:var(--bg)}
+.shot .pic{height:250px;position:relative;overflow:hidden;background:var(--soft)}.shot .pic>img,.shot .pic>canvas{width:100%;height:100%;object-fit:cover}
+.shot.ready,.shot.blank{border:3px dashed var(--line)}.shot.queued{border-color:var(--line)}.shot.live{border-color:var(--live)}.shot.failed{border-color:var(--bad)}
+.shot.ready img{opacity:.72}.shot .words{padding:14px;color:var(--pencil);font-size:15px;overflow:hidden;height:100%}
+.shot .cap{padding:8px 10px 10px;display:grid;gap:2px;font-size:15px;flex:1;align-content:start}.shot .cap b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.shot:hover{translate:0 -2px}.shot .bar{color:var(--live);border-radius:0}
+.drop{border:3px dashed var(--line);color:var(--pencil);background:var(--wash);display:grid;place-items:center;align-content:center;gap:6px;padding:20px;text-align:center;cursor:pointer;font-weight:700;min-height:140px}
+.over .drop,.drop.over{background:var(--line);color:#fff}.over.board{outline:4px solid var(--line);outline-offset:6px}
+.edit{display:grid;grid-template-columns:minmax(260px,5fr) minmax(0,6fr);gap:clamp(22px,3vw,44px);align-items:start}
+.view{border:5px solid var(--ink);background:#14141a;max-height:66vh;margin-inline:auto 0;width:auto;max-width:100%;overflow:hidden}.view>*{width:100%;height:100%;object-fit:contain}.view.none{background:none;border:0;width:100%}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}.wide{grid-column:1/-1}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{border-radius:99px;border-color:var(--rule);font-weight:500}.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.takes{display:flex;gap:10px;overflow-x:auto;padding:3px}.takes button{display:grid;gap:4px;padding:4px;flex:none;width:104px;font-size:14px;font-weight:500;border-color:var(--rule);justify-items:center}.takes button[aria-pressed=true]{border-color:var(--ink);border-width:4px;padding:2px;font-weight:700}.takes img{height:104px;width:100%;object-fit:cover}
+.lines>li,.cards>li,.eps>li{border-top:3px solid var(--ink);padding:14px 0;display:grid;gap:10px}
+.lines .grid{grid-template-columns:minmax(130px,1fr) minmax(110px,1fr)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:20px clamp(24px,3vw,44px)}.cards>li{align-content:start}
+.who{display:grid;grid-template-columns:132px minmax(0,1fr);gap:14px}.who .face{position:relative;height:176px;border:4px solid var(--ink);overflow:hidden;padding:0;min-height:0}.who .face:not(.drop){display:block}.who .face.drop{border:3px dashed var(--line);font-size:14px;padding:8px}.who img{width:100%;height:100%;object-fit:cover}
+.eps>li{grid-template-columns:minmax(0,1fr) minmax(120px,240px) auto;align-items:center}.eps a{text-decoration:none}.eps a:hover h3{text-decoration:underline}.eps h3{font-size:19px}.eps .bar{color:var(--ink)}
+.cast{display:flex;flex-wrap:wrap;gap:12px}.cast a{width:92px;font-size:14px;text-decoration:none;display:grid;gap:4px;overflow-wrap:anywhere}.cast img,.cast .ph{width:92px;height:110px;object-fit:cover;border:3px solid var(--ink)}
+nav .foot{margin-top:auto;position:sticky;bottom:-14px;background:var(--side);padding-bottom:14px;margin-bottom:-14px;display:grid;gap:4px;flex:none}
+.hero{background:#14141a;color:#fff;padding:clamp(20px,3vw,40px) clamp(16px,3.4vw,48px)}.hero>div{max-width:1244px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,44px);align-items:center}.hero .sec{gap:16px;justify-items:start}.hero img{width:100%;aspect-ratio:9/5;object-fit:cover;border:5px solid #fff;background:#2b2b34}.hero button{background:#fff;border-color:#fff;color:#14141a}.hero button:hover{background:#dcdce2}.hero :focus-visible{outline-color:#6bb0f7}.hero small{color:#b9b9c4}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:22px clamp(24px,3vw,44px);counter-reset:n}.how>li{counter-increment:n;border-top:3px solid var(--ink);padding:14px 0 0 52px;position:relative;display:grid;gap:4px;align-content:start;justify-items:start}.how button,.how .btn{margin-top:8px}[id^=about-]{scroll-margin-top:16px}.how>li::before{content:counter(n);font-family:var(--display);font-size:32px;line-height:1;color:var(--pencil);position:absolute;left:0;top:14px}
+.guide{display:grid}.guide>section{display:grid;grid-template-columns:minmax(130px,200px) minmax(0,1fr);gap:10px clamp(16px,3vw,44px);border-top:3px solid var(--ink);padding:18px 0 22px}.guide dl{margin:0;display:grid;gap:12px;max-width:74ch}.guide dt{font-weight:700}.guide dd{margin:0}
+.times{display:grid;gap:8px;max-width:760px}.times li{display:grid;grid-template-columns:104px minmax(0,1fr) 76px;gap:12px;align-items:center}.times .bar{height:14px;color:var(--line)}
+.note{background:var(--wash);padding:10px 14px;border-radius:4px}.err{color:var(--bad);font-weight:500}
+.crumb{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:15px;align-items:center}.crumb a{color:var(--dim)}
+table{border-collapse:collapse;font-size:14px;width:100%;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:5px 10px 5px 0;border-top:1px solid var(--rule)}summary{cursor:pointer;min-height:32px;font-size:14px;color:var(--dim)}
+#toast{position:fixed;right:20px;bottom:20px;left:20px;margin-left:auto;width:fit-content;max-width:520px;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:4px;display:flex;gap:14px;align-items:center;z-index:5}#toast button{background:none;color:inherit;border-color:currentColor;flex:none}#toast[hidden]{display:none}
+#gate{min-height:100%;display:grid;place-items:center;padding:24px 16px;background-color:var(--soft);background-image:radial-gradient(circle,var(--rule) 1.4px,transparent 1.6px);background-size:9px 9px}
+#gate>div{background:var(--bg);border:5px solid var(--ink);padding:clamp(22px,4vw,44px);max-width:620px;display:grid;gap:16px;justify-items:start}
+[hidden]{display:none!important}
+@media(max-width:900px){[id^=about-]{scroll-margin-top:84px}#app{display:block;height:auto}main{overflow:visible}html,body{height:auto;min-height:100%}#gate{min-height:100vh}
+nav{flex-direction:row;overflow-x:auto;padding:8px;position:sticky;top:0;z-index:3;align-items:center}nav .brand,nav .head{display:none}nav a,nav button{white-space:nowrap}nav .nr a{flex:none}nav .sub{padding-left:10px;color:#c9c9d2}nav .foot{margin:0 0 0 auto;padding:0;position:static;display:flex;align-items:center}nav .mac{margin:0;padding:0 10px;display:flex;flex:none}nav .mac .bar{width:64px}
+.two,.edit,.hero>div{grid-template-columns:minmax(0,1fr)}.view{margin-inline:0}}
+@media(max-width:560px){.guide>section{grid-template-columns:minmax(0,1fr)}.eps>li{grid-template-columns:minmax(0,1fr)}.who{grid-template-columns:96px minmax(0,1fr)}.who .face{height:128px}.shot{flex-basis:calc(50% - 7px);max-width:none}.shot .pic{height:200px}}
+@media(prefers-reduced-motion:reduce){.shot:hover{translate:none}}
+</style>
+</head>
+<body>
+<div id="gate"><div><h1>Drama Studio</h1><p id="gateText">Opening the studio…</p><div class="row" id="gateActs"></div></div></div>
+<div id="app" hidden><nav aria-label="Studio" id="nav"></nav><main id="main"></main></div>
+<dialog id="film" aria-labelledby="filmName"></dialog>
+<div id="toast" role="status" hidden></div>
+<script type="module">
+{
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const S = { items: new Map(), jobs: new Map(), sys: [], apps: [], comfy: {}, paused: false, preview: null, films: {}, root: '', os: { kind: 'computer', files: 'the folder' }, pre: null };
+let link = null, seq = 0;
+const waits = new Map(), pending = new Map(), inflight = new Map();
+
+// ---- talking to the helper ----
+const call = (method, params = {}) => new Promise((ok, no) => {
+  if (!link) return no(new Error('The studio helper is not connected.'));
+  const id = ++seq; waits.set(id, { ok, no });
+  Promise.resolve(link(JSON.stringify({ id, method, params }))).catch(e => { waits.delete(id); no(e); });
+});
+const act = async (method, params) => { await flush(); try { return await call(method, params); } catch (e) { toast(e.message); return null; } };
+const put = it => { it.data = { ...it.data, ...inflight.get(it.id), ...pending.get(it.id) }; it.deleted ? S.items.delete(it.id) : S.items.set(it.id, it); };
+function receive(text) {
+  heard = Date.now();
+  const m = JSON.parse(text);
+  if (m.id) { const w = waits.get(m.id); waits.delete(m.id); return m.error ? w?.no(new Error(m.error)) : w?.ok(m.result); }
+  const d = m.data;
+  if (m.event === 'item') put(d);
+  else if (m.event === 'job') S.jobs.set(d.id, d);
+  else if (m.event === 'sys') { S.sys.push(d); if (S.sys.length > 300) S.sys.shift(); }
+  else if (m.event === 'preview') { S.preview = d; strip(d); }
+  else if (m.event === 'film') { if (d.of) S.films[d.id] = d; else delete S.films[d.id]; filmWait(); }
+  else if (m.event === 'ready') return load();
+  else if (m.event in S) S[m.event] = d;
+  render();
+}
+async function load() {
+  try {
+    const s = await call('state');
+    S.items = new Map(); s.items.forEach(put); S.jobs = new Map(s.jobs.map(j => [j.id, j]));
+    Object.assign(S, { sys: s.sys, apps: s.apps, comfy: s.comfy, paused: s.paused, preview: s.preview, films: s.films || {}, root: s.root, os: s.os });
+    if (s.preview) strip(s.preview);
+    $('#gate').hidden = true; $('#app').hidden = false; tries = 0; render(); flush();
+  } catch (e) { gate(e.message, [['Try again', connect]]); }
+}
+const hello = async () => { try { return await (await fetch('/hello')).json(); } catch { return null; } };
+let tries = 0, heard = 0, cut = null, leaving = false;
+async function lost() {
+  link = null; waits.forEach(w => w.no(new Error('The studio stopped answering.'))); waits.clear();
+  if (leaving) return;
+  if ((await hello())?.setup) return location.reload();
+  if (tries++ < 5) { toast('Reconnecting to the studio…'); setTimeout(connect, 1500 * tries); }
+  else gate('The studio has stopped. It does that by itself when its window has been closed for a while. Start Drama Studio again to go on: your work is saved.', [['Try again', () => { tries = 0; connect(); }]]);
+}
+function connect() {
+  let over = false;
+  const ws = new WebSocket(`ws://${location.host}/ws`), end = () => { if (!over) { over = true; ws.close(); lost(); } };
+  heard = Date.now(); cut = end;
+  ws.onopen = () => { link = t => ws.send(t); load(); };
+  ws.onmessage = e => over || receive(e.data); ws.onclose = end;
+}
+// the studio reports the GPU every two seconds, so silence means the link is gone (or the computer was asleep)
+setInterval(() => { if (link && Date.now() - heard > (window.QUIET || 45000)) cut(); }, 5000);
+const gate = (text, acts = []) => {
+  $('#gate').hidden = false; $('#app').hidden = true; $('#gateText').textContent = text;
+  $('#gateActs').replaceChildren(...acts.map(([t, fn]) => Object.assign(document.createElement('button'), { className: 'go', textContent: t, onclick: fn })));
+};
+
+// ---- saving what is typed ----
+let saveTimer;
+function edit(id, f, v) {
+  const it = S.items.get(id); if (!it) return;
+  it.data[f] = v; pending.set(id, { ...pending.get(id), [f]: v });
+  clearTimeout(saveTimer); saveTimer = setTimeout(flush, 400);
+}
+async function flush() {
+  clearTimeout(saveTimer);
+  await Promise.all([...pending].map(async ([id, data]) => {
+    pending.delete(id); inflight.set(id, { ...inflight.get(id), ...data });
+    try { await call('put', { id, data }); } catch (e) { pending.set(id, { ...data, ...pending.get(id) }); toast(`Not saved yet: ${e.message}`); }
+    inflight.delete(id);
+  }));
+}
+addEventListener('pagehide', flush); addEventListener('blur', flush);
+
+// ---- pictures, clips and sound ----
+const cache = new Map(), TYPES = { png: 'image/png', jpg: 'image/jpeg', mp4: 'video/mp4', wav: 'audio/wav' };
+function media(path) {
+  if (!cache.has(path)) cache.set(path, (async () => {
+    const bytes = Uint8Array.from(atob((await call('media', { path })).b64), c => c.charCodeAt(0));
+    const url = URL.createObjectURL(new Blob([bytes], { type: TYPES[path.split('.').pop()] })); cache.get(path).url = url; return url;
+  })());
+  return cache.get(path);
+}
+async function whole(path) {
+  const parts = []; let got = 0, total = 1;  // too big for one read: fetch it in pieces
+  while (got < total) { const r = await call('media', { path, at: got }), b = Uint8Array.from(atob(r.b64), c => c.charCodeAt(0)); if (!b.length) break; parts.push(b); got += b.length; total = r.total; }
+  return parts;
+}
+const from = (path, a = 'src') => { const u = cache.get(path)?.url; return `data-${a}="${esc(path)}"${u ? ` ${a}="${u}"` : ''}`; };
+function hydrate() {
+  for (const a of ['src', 'poster']) for (const el of $$(`[data-${a}]:not([${a}])`)) {
+    const p = el.dataset[a]; media(p).then(u => { if (el.dataset[a] === p) el.setAttribute(a, u); }, () => { cache.delete(p); el.title = 'This file is missing'; el.setAttribute(a, 'data:,'); });
+  }
+}
+const player = new Audio(); let playing = '';
+player.onended = player.onpause = () => { playing = ''; render(); };
+const playBtn = path => `<button data-do="play" data-path="${esc(path)}">${playing === path ? 'Stop' : 'Play'}</button>`;
+let film = null;
+async function strip(p) { const im = new Image(); im.src = `data:image/jpeg;base64,${p.jpeg}`; try { await im.decode(); film = { job: p.job, im }; render(); } catch { /* a broken preview is skipped */ } }
+const still = matchMedia('(prefers-reduced-motion:reduce)');
+setInterval(() => {
+  const j = running(); if (!film || film.job !== j?.id) return;
+  const { im } = film, n = Math.max(1, Math.round(im.width / (im.height * j.w / j.h))), k = still.matches ? n >> 1 : Math.floor(Date.now() / 160) % n, w = im.width / n;
+  for (const c of $$('canvas[data-live]')) {
+    if (c.width !== j.w) { c.width = j.w; c.height = j.h; }
+    const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, k * w, 0, w, im.height, 0, 0, c.width, c.height);
+  }
+}, 160);
+
+// ---- reading the plan ----
+const get = id => S.items.get(id), list = (kind, parent) => [...S.items.values()].filter(i => i.kind === kind && (parent === undefined || i.parent === parent)).sort((a, b) => a.pos - b.pos);
+const jobs = () => [...S.jobs.values()], running = () => jobs().find(j => j.state === 'running'), waiting = () => jobs().filter(j => j.state === 'queued').sort((a, b) => a.pos - b.pos);
+const RATIO = { '9:16': 9 / 16, '3:4': 3 / 4, '1:1': 1, '4:3': 4 / 3, '16:9': 16 / 9 };
+const LENGTHS = [22, 39, 56, 73, 90, 107, 124], SIZE = { draft: .1, standard: .2, large: .4 };
+const lineSecs = l => l.data.audio && l.data.secs || Math.max(.6, (l.data.text || '').replace(/\[[^\]]*\]/g, '').trim().length / 14);
+const framesOf = s => { const plan = +s.data.frames || 73, said = list('line', s.id).filter(l => l.data.text?.trim() && (l.data.audio || get(get(l.data.character)?.data.voice))); const need = said.length ? (.4 + said.reduce((a, l) => a + lineSecs(l) + (+l.data.wait || 0) + .2, 0)) * 24 : 0; return Math.max(plan, 5 + 17 * Math.ceil((Math.min(need, 209) - 5) / 17)); };
+const toDraw = s => !s.data.image && !!s.data.draw?.trim();
+const toColour = s => get(get(s.parent)?.parent)?.data.colour === 'full' && (s.data.image || toDraw(s)) && s.data.coloured?.of !== s.data.image;
+const costOf = s => (toDraw(s) ? usual('panel', 5, .4) : 0) + usual('clip', framesOf(s), SIZE[s.data.size] || .2) + (toColour(s) ? 122 + 2.66 * 22 * (SIZE[s.data.size] || .2) / .2 : 0);
+// do the lips in this take belong to the lines as they are now?
+const lipsOf = (s, c = picked(s)) => { const now = list('line', s.id).filter(l => l.data.text?.trim() && l.data.audio).map(l => l.data.audio), was = (c?.said || []).map(x => x.file); return !c || !now.length && !was.length ? 'none' : String(now) === String(was) ? 'match' : was.length ? 'changed' : 'old'; };
+const ratioOf = s => ((s.data.image || toDraw(s)) && s.data.ratio) || RATIO[get(get(s.parent)?.parent)?.data.shape] || 9 / 16;
+const secs = f => (f / 24).toFixed(1), gb = b => (b / 2 ** 30).toFixed(1);
+const span = s => s < 90 ? `${Math.max(1, Math.round(s))} sec` : s < 5400 ? `${Math.round(s / 60)} min` : `${(s / 3600).toFixed(1)} hours`;
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+function usual(kind, frames, mp) {
+  const same = jobs().filter(j => j.kind === kind && j.state === 'done' && j.frames === frames && j.mp === mp && !j.coloured).pop();
+  return same?.took || (kind === 'panel' ? 180 : kind === 'sharpen' ? 51 + 4.65 * frames * mp / .2 : 122 + 2.66 * frames * mp / .2);
+}
+function progress(j) {
+  const spent = Date.now() / 1000 - j.started, all = j.ends ? j.ends - j.started : j.usual || (j.frames ? usual(j.kind, j.frames, j.mp) : 20);
+  return { p: Math.min(.98, Math.max(.01, spent / all)), left: all - spent, spent };
+}
+const ICON = { done: 'M2 8l4 4 8-9', failed: 'M3 3l10 10M13 3L3 13', live: 'M4 2l9 6-9 6z', queued: 'M8 2v6l4 3', ready: 'M3 13l1-4 7-7 3 3-7 7z', blank: 'M3 8h10', ok: 'M2 8l4 4 8-9', warning: 'M8 2v7M8 12v2', crit: 'M3 3l10 10M13 3L3 13' };
+const st = (k, t) => `<span class="st ${k}"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="${ICON[k]}"/></svg>${esc(t)}</span>`;
+function status(s) {
+  const mine = jobs().filter(j => j.target === s.id), run = mine.find(j => j.state === 'running'), d = s.data;
+  if (run) return { k: 'live', t: `${{ sharpen: 'Sharpening', panel: 'Drawing the panel' }[run.kind] || 'Rendering'}, ${Math.round(progress(run).p * 100)}%`, job: run };
+  if (mine.some(j => j.state === 'queued' && j.kind !== 'panel')) return { k: 'queued', t: 'Queued' };
+  if (mine.some(j => j.state === 'queued')) return { k: 'ready', t: 'Panel is next' };
+  const last = mine.filter(j => j.finished).sort((a, b) => a.finished - b.finished).pop();
+  if (last?.state === 'failed') return { k: 'failed', t: 'Failed', job: last };
+  if (d.clips?.length) return { k: 'done', t: d.clips.find(c => c.id === d.pick)?.sharp ? 'Done, sharpened' : 'Done' };
+  return d.image || d.prompt?.trim() || toDraw(s) ? { k: 'ready', t: 'Ready to render' } : { k: 'blank', t: 'Not planned yet' };
+}
+const picked = s => s.data.clips?.find(c => c.id === s.data.pick) || s.data.clips?.at(-1);
+const nameOf = s => s.data.name || `Shot ${list('shot', s.parent).findIndex(x => x.id === s.id) + 1}`;
+
+// ---- pieces ----
+const field = (it, f, label, o = {}) => { const a = `id="${it.id}-${f}" data-id="${it.id}" data-f="${f}" placeholder="${esc(o.ph)}"`; return `<label class="f ${o.c || ''}"><span>${label}</span>${o.area ? `<textarea ${a}>${esc(it.data[f])}</textarea>` : `<input ${a} value="${esc(it.data[f])}" autocomplete="off"${o.x || ''}>`}</label>`; };
+const nameField = (it, ph) => `<input class="name" id="${it.id}-name" data-id="${it.id}" data-f="name" value="${esc(it.data.name)}" placeholder="${ph}" aria-label="${ph}" autocomplete="off">`;
+const choose = (it, f, label, opts, def) => { const v = it.data[f] ?? def; return `<label class="f"><span>${label}</span><select id="${it.id}-${f}" data-id="${it.id}" data-f="${f}">${opts.map(([k, t]) => `<option value="${esc(k)}"${String(k) === String(v) ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`; };
+const upload = (id, kind, text, cls = 'btn', extra = '') => `<label class="file ${cls}">${text}<input type="file" id="${id}-${kind}" data-up="${kind}" data-id="${id}" ${extra}></label>`;
+const remove = (id, t) => `<button class="quiet" data-do="remove" data-id="${id}">${t}</button>`;
+const mover = id => `<button class="quiet" data-do="move" data-id="${id}" data-by="-1" aria-label="Move earlier">↑</button><button class="quiet" data-do="move" data-id="${id}" data-by="1" aria-label="Move later">↓</button>`;
+const stop = j => `<button data-do="cancel" data-id="${j.id}">Stop</button>`;
+const liveOr = (s, j) => film?.job === j?.id && j ? '<canvas data-live></canvas>' : '';
+const shotsOf = it => it.kind === 'episode' ? list('shot', it.id) : list('episode', it.id).flatMap(e => list('shot', e.id));
+const canPlay = it => shotsOf(it).some(s => s.data.clips?.length || s.data.image);
+const saving = new Set(), pct = id => S.films[id] ? `${Math.round(S.films[id].done / S.films[id].of * 100)}%` : '…';
+const PLAY = '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4 2.5v11l9.5-5.5z"/></svg>', SAVE = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 2v8M4.5 7L8 10.5 11.5 7M2.5 14h11"/></svg>';
+const icons = it => !canPlay(it) ? '' : `<button class="ic" data-do="film" data-id="${it.id}" aria-label="Play ${esc(it.data.name || 'Untitled')}" title="Play">${PLAY}</button><button class="ic" data-do="save" data-id="${it.id}" aria-label="Download ${esc(it.data.name || 'Untitled')}" title="Download"${saving.has(it.id) ? ' disabled' : ''}>${saving.has(it.id) ? pct(it.id) : SAVE}</button>`;
+const filmBtns = (it, t) => !canPlay(it) ? '' : `<div class="row"><button class="go" data-do="film" data-id="${it.id}">${PLAY}${t}</button><button data-do="save" data-id="${it.id}"${saving.has(it.id) ? ' disabled' : ''}>${SAVE}${saving.has(it.id) ? `Joining shots, ${pct(it.id)}` : 'Download'}</button></div>`;
+function face(s) {
+  const t = status(s), c = picked(s), d = s.data;
+  return (t.k === 'live' && ['clip', 'panel'].includes(t.job.kind) && liveOr(s, t.job)) || (c ? `<img alt="" ${from(c.poster)}>` : d.thumb ? `<img alt="" ${from(d.thumb)}>` : `<div class="words">${esc(d.prompt || 'Add a panel or describe what happens.')}</div>`);
+}
+function card(s) {
+  const t = status(s), n = list('shot', s.parent).findIndex(x => x.id === s.id) + 1;
+  return `<a class="shot ${t.k}" id="card-${s.id}" href="#shot-${s.id}" style="--r:${ratioOf(s)}"><div class="pic">${face(s)}</div>${t.k === 'live' ? `<div class="bar"><i style="width:${progress(t.job).p * 100}%"></i></div>` : ''}<div class="cap"><b>${n}${s.data.name ? `. ${esc(s.data.name)}` : ''}</b><span class="dim">${secs(picked(s)?.frames || framesOf(s))} s</span>${st(t.k, t.t)}</div></a>`;
+}
+function jobLine(j) {
+  const it = get(j.target), href = j.kind === 'sample' ? '#voices' : it ? `#shot-${j.kind === 'line' ? it.parent : it.id}` : '';
+  const what = { clip: 'Render', sharpen: 'Sharpen', sample: 'Voice sample', line: 'Voice line', panel: 'Panel' }[j.kind];
+  const pic = j.poster || (it?.kind === 'shot' && it.data.thumb), title = href ? `<a href="${href}">${esc(j.label)}</a>` : esc(j.label);
+  const tail = j.state === 'queued' ? `<button class="quiet" data-do="first" data-id="${j.id}">Do next</button><button class="quiet" data-do="cancel" data-id="${j.id}">Remove</button>` : j.state === 'failed' && it ? `<button data-do="again" data-id="${j.id}">Try again</button>` : '';
+  const state = j.state === 'done' ? st('done', `${span(j.took)}`) : j.state === 'failed' ? st('failed', 'Failed') : j.state === 'cancelled' ? st('blank', 'Stopped') : '';
+  return `<li id="job-${j.id}">${pic ? `<img alt="" ${from(pic)}>` : '<span class="ph"></span>'}<div><b>${title}</b><br><small>${what}${j.where && !['Voices', 'Voice line'].includes(j.where) ? `, ${esc(j.where)}` : ''}${j.kind === 'panel' ? `, ${j.w}×${j.h}` : j.frames ? `, ${secs(j.frames)} s at ${j.w}×${j.h}` : ''}</small>${j.error ? `<p class="err">${esc(j.error)}</p>` : ''}</div>${state}${tail}</li>`;
+}
+
+// ---- screens ----
+const views = {
+  studio() {
+    const j = running(), next = waiting(), past = jobs().filter(x => x.finished).sort((a, b) => b.finished - a.finished).slice(0, 12), m = S.sys.at(-1), titles = list('title');
+    let stage;
+    if (j) {
+      const g = progress(j), it = get(j.target), sound = j.kind === 'line' || j.kind === 'sample';
+      const clip = it?.data.clips?.find(c => c.id === j.clip), pic = clip?.poster || it?.data.thumb;
+      stage = `<section class="stage"><div>${sound ? '' : `<div class="frame" style="aspect-ratio:${j.w}/${j.h}">${(['clip', 'panel'].includes(j.kind) && liveOr(it, j)) || (pic ? `<img alt="" ${from(pic)}>` : '<div class="ph"></div>')}</div>`}
+        <div class="info"><p>${esc(j.where)}${j.kind === 'panel' ? ': drawing the panel' : j.kind === 'sharpen' ? ': sharpening' : ''}</p><h1>${esc(j.label)}</h1><p>${esc(j.stage)}${j.steps > 1 && j.stage === 'Drawing the frames' ? `, step ${j.step} of ${j.steps}` : ''}</p>
+        <div class="steps" role="img" aria-label="${Math.round(g.p * 100)}% done">${Array.from({ length: 16 }, (_, i) => `<i class="${i < g.p * 16 ? 'on' : ''}"></i>`).join('')}</div>
+        <p class="clock">${g.left > 5 ? `About ${span(g.left)} left` : 'Nearly done'}, ${span(g.spent)} so far</p>${stop(j)}</div></div></section>`;
+    } else {
+      const ready = list('shot').filter(s => status(s).k === 'ready' && get(s.parent)), ep = ready[0] && get(ready[0].parent);
+      stage = `<section class="stage idle"><div><div class="info">${!titles.length ? `<h1>Start with a title</h1><p>A title holds its episodes, characters and shots.</p><form data-form="title"><input id="new-title" aria-label="Title name" placeholder="Name of your drama" autocomplete="off"><button>Create title</button></form><p>New here? <a href="#about">See how it works, or try the demo</a></p>`
+        : S.paused && next.length ? `<h1>The queue is paused</h1><p>${plural(next.length, 'job')} waiting.</p><button data-do="pause">Resume queue</button>`
+        : ep ? `<h1>Nothing is rendering</h1><p>${plural(ready.length, 'shot')} ready to render.</p><button data-do="goto" data-to="#episode-${ep.id}">Open ${esc(ep.data.name || 'the episode')}</button>`
+        : `<h1>Nothing is rendering</h1><p>Plan a shot and render it, and you'll watch it take shape here.</p><button data-do="goto" data-to="#title-${titles[0].id}">Open ${esc(titles[0].data.name || 'your title')}</button>`}</div></div></section>`;
+    }
+    const press = { 1: ['ok', 'Memory is fine'], 2: ['warning', 'Memory is tight'], 4: ['crit', 'Memory is critically low'] }[m?.pressure] || ['ok', ''];
+    const mins = []; for (let i = S.sys.length; i > 0 && mins.length < 10; i -= 30) { const b = S.sys.slice(Math.max(0, i - 30), i), avg = k => b.reduce((a, x) => a + (x[k] || 0), 0) / b.length; mins.push(`<tr><td>${new Date(b[0].t * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</td><td>${Math.round(avg('gpu'))}%</td><td>${gb(avg('used'))} GB</td></tr>`); }
+    const top = S.apps[0]?.mem || 1;
+    return `${stage}<div class="pad"><div class="two">
+      <section class="sec"><h2>GPU</h2><div class="num"><span class="big">${m?.gpu ?? '–'}%</span><span class="dim">busy now${m?.gpuMem ? `, using ${gb(m.gpuMem)} GB` : ''}</span></div><div class="chart" data-keep data-chart="gpu" id="chart-gpu"></div></section>
+      <section class="sec"><h2>Memory</h2><div class="num"><span class="big">${m ? gb(m.used) : '–'} GB</span><span class="dim">of ${m ? Math.round(m.total / 2 ** 30) : '–'} GB in use</span>${press[1] ? st(...press) : ''}</div><div class="chart" data-keep data-chart="used" id="chart-used"></div></section></div>
+      <div class="two"><section class="sec"><div class="row between"><h2>Up next</h2><button data-do="pause">${S.paused ? 'Resume queue' : 'Pause queue'}</button></div>
+        ${S.paused ? `<p class="note">Paused. ${running() ? 'The job that is running will finish, and nothing new starts.' : 'Nothing new starts until you press Resume queue.'}</p>` : ''}${S.comfy.other ? `<p class="note">${plural(S.comfy.other, 'render')} started in ComfyUI itself. Jobs here wait their turn.</p>` : ''}
+        ${next.length ? `<ol class="jobs">${next.map(jobLine).join('')}</ol>` : '<p class="dim">The queue is empty.</p>'}
+        ${past.length ? `<h2>Finished</h2><ul class="jobs">${past.map(jobLine).join('')}</ul>` : ''}</section>
+      <section class="sec"><h2>What's using memory</h2><ul class="apps">${S.apps.map(a => `<li><span>${esc(a.name)}</span><span>${gb(a.mem)} GB</span><div class="bar"><i style="width:${a.mem / top * 100}%"></i></div></li>`).join('')}</ul>
+        <p class="dim">${m ? `${gb(m.swap)} GB moved to disk to make room. ${Math.round(m.disk / 1e9)} GB of storage free.` : ''}</p>
+        <div class="row">${S.comfy.up ? `${st('ok', 'ComfyUI is running')}<button class="quiet" data-do="comfy" data-action="stop"${j || S.comfy.other ? ' disabled' : ''}>Stop it to free memory</button><a href="${S.os.comfy}" target="_blank" rel="noopener">Open ComfyUI</a>` : S.comfy.starting ? st('queued', 'ComfyUI is starting') : `${st('blank', 'ComfyUI is off')}<button class="quiet" data-do="comfy" data-action="start">Start it</button><span class="dim">It also starts with your next render.</span>`}</div>
+        <details id="mins"><summary>Readings by minute</summary><table><tr><th>Time</th><th>GPU</th><th>Memory</th></tr>${mins.join('')}</table></details></section></div></div>`;
+  },
+  title(t) {
+    const eps = list('episode', t.id), cast = list('character', t.id);
+    return `<div class="pad"><div class="head2">${nameField(t, 'Name this title')}${filmBtns(t, eps.length > 1 ? 'Play all episodes' : 'Play')}</div><div class="two">${field(t, 'logline', 'What is it about?', { area: 1, ph: 'Two or three sentences on the story' })}<div class="sec">${choose(t, 'shape', 'Picture shape of the finished video', Object.keys(RATIO).map(k => [k, { '9:16': '9:16, tall phone video', '3:4': '3:4, tall', '1:1': '1:1, square', '4:3': '4:3, wide', '16:9': '16:9, widescreen' }[k]]), '9:16')}${choose(t, 'colour', 'Colour', [['', 'As drawn'], ['full', 'Full colour, like TV anime']], '')}</div></div>${t.data.colour === 'full' ? `<small>Each panel is coloured once, just before its next render. Write each character\'s colours in <a href="#characters-${t.id}">Characters</a>, and set the light in each shot.</small>` : ''}
+      <div class="row between"><h2>Episodes</h2><button class="go" data-do="add" data-kind="episode" data-parent="${t.id}">Add episode</button></div>
+      ${eps.length ? `<ol class="eps">${eps.map((e, i) => { const s = list('shot', e.id), done = s.filter(x => x.data.clips?.length).length; return `<li id="ep-${e.id}"><a href="#episode-${e.id}"><h3>${i + 1}. ${esc(e.data.name || 'Untitled episode')}</h3><p class="dim">${esc(e.data.synopsis || '')}</p></a><div><small>${s.length ? `${done} of ${plural(s.length, 'shot')} rendered` : 'No shots yet'}</small><div class="bar"><i style="width:${s.length ? done / s.length * 100 : 0}%"></i></div></div><div class="row">${mover(e.id)}${remove(e.id, 'Remove')}</div></li>`; }).join('')}</ol>` : '<p class="dim">No episodes yet. Add one, then drop its manga panels in.</p>'}
+      <div class="row between"><h2>Characters</h2><a class="btn" href="#characters-${t.id}">${cast.length ? 'Edit characters' : 'Add characters'}</a></div>
+      ${cast.length ? `<div class="cast">${cast.map(c => `<a href="#characters-${t.id}">${c.data.thumb ? `<img alt="" ${from(c.data.thumb)}>` : '<span class="ph"></span>'}${esc(c.data.name || 'Unnamed')}</a>`).join('')}</div>` : ''}
+      <div>${remove(t.id, 'Remove this title')}</div></div>`;
+  },
+  episode(e) {
+    const shots = list('shot', e.id), t = get(e.parent), todo = shots.filter(s => ['ready', 'failed'].includes(status(s).k) && !s.data.clips?.length), cost = todo.reduce((a, s) => a + costOf(s), 0);
+    return `<div class="pad"><div class="crumb"><a href="#title-${t?.id}">${esc(t?.data.name || 'Untitled')}</a></div><div class="head2">${nameField(e, 'Name this episode')}${filmBtns(e, 'Play episode')}</div>${field(e, 'synopsis', 'What happens?', { area: 1, ph: 'The beats of this episode' })}
+      <div class="row between"><p>${shots.length ? `<b>${plural(shots.length, 'shot')}</b>, ${secs(shots.reduce((a, s) => a + (picked(s)?.frames || framesOf(s)), 0))} s in all, ${shots.filter(s => s.data.clips?.length).length} rendered` : ''}</p>
+      <div class="row">${upload(e.id, 'panels', 'Add panels', 'btn', 'accept="image/*" multiple')}<button data-do="add" data-kind="shot" data-parent="${e.id}">Add a blank shot</button>${todo.length ? `<button class="go" data-do="all" data-id="${e.id}">Render ${plural(todo.length, 'shot')}, about ${span(cost)}</button>` : ''}</div></div>
+      ${shots.length ? `<div class="board" data-drop="panels" data-id="${e.id}">${shots.map(card).join('')}</div>` : `<div data-drop="panels" data-id="${e.id}">${upload(e.id, 'first', 'Drop manga panels here, or choose files<small>Each picture becomes a shot, in file name order</small>', 'drop', 'accept="image/*" multiple')}</div>`}</div>`;
+  },
+  shot(s) {
+    const d = s.data, e = get(s.parent), t = get(e?.parent), sib = list('shot', s.parent), i = sib.findIndex(x => x.id === s.id), q = status(s), c = picked(s), cast = list('character', t?.id), lines = list('line', s.id), frames = framesOf(s), lips = lipsOf(s, c), busy = q.k === 'live' || q.k === 'queued', drawing = jobs().some(j => j.target === s.id && j.kind === 'panel' && j.state === 'queued');
+    const live = q.k === 'live' && ['clip', 'panel'].includes(q.job.kind) && liveOr(s, q.job), r = live ? q.job.w / q.job.h : c ? c.w / c.h : ratioOf(s);
+    const big = live || (c && q.job?.kind !== 'clip' || c && q.k !== 'live' ? `<video id="v-${c.id}" controls loop playsinline ${from(c.file)} ${from(c.poster, 'poster')}></video>` : d.thumb ? `<img alt="Panel" ${from(d.thumb)}>` : '');
+    return `<div class="pad"><div class="row between"><div class="crumb"><a href="#title-${t?.id}">${esc(t?.data.name || 'Untitled')}</a><a href="#episode-${e?.id}">${esc(e?.data.name || 'Untitled episode')}</a><b>Shot ${i + 1} of ${sib.length}</b></div><div class="row">${i > 0 ? `<a class="btn" href="#shot-${sib[i - 1].id}">Previous</a>` : ''}${i < sib.length - 1 ? `<a class="btn" href="#shot-${sib[i + 1].id}">Next</a>` : ''}</div></div>
+      <div class="edit"><div class="sec">${big ? `<div class="view" style="aspect-ratio:${r}">${big}</div>` : `<div class="view none" data-drop="panel" data-id="${s.id}">${upload(s.id, 'panel', 'Drop the manga panel here, or choose a file', 'drop', 'accept="image/*"')}</div>`}
+        <div class="row between">${st(q.k, q.t)}${q.k === 'live' ? `<span class="dim">${esc(q.job.stage)}${q.job.steps > 1 ? `, ${q.job.step} of ${q.job.steps}` : ''}</span>${stop(q.job)}` : ''}</div>
+        ${q.k === 'live' ? `<div class="bar" style="color:var(--live)"><i style="width:${progress(q.job).p * 100}%"></i></div>` : ''}${q.k === 'failed' ? `<p class="err">${esc(q.job.error)}</p>` : ''}
+        ${d.clips?.length ? `<div><span class="lab">Takes</span><div class="takes">${d.clips.map((k, n) => `<button data-do="pick" data-id="${s.id}" data-clip="${k.id}" aria-pressed="${k.id === c.id}"><img alt="" ${from(k.poster)}>Take ${n + 1}${k.sharp ? ', sharp' : ''}</button>`).join('')}</div><small>${c.w}×${c.h}, ${secs(c.frames)} s, made in ${span(c.took)}${c.seed != null ? `, seed ${c.seed}` : ''}</small></div>
+        <div class="row">${c.sharp ? '' : `<button data-do="sharpen" data-id="${s.id}" data-clip="${c.id}"${busy ? ' disabled' : ''}>Sharpen to ${c.w * 2}×${c.h * 2}, about ${span(usual('sharpen', c.frames, c.mp))}</button>`}<button class="quiet" data-do="reveal" data-path="${esc(c.file)}">Show in ${S.os.files}</button></div>${lips === 'old' ? '<p class="note">This take was drawn without its voice, so the lips don\'t follow the words. Render another take to match them.</p>' : lips === 'changed' ? '<p class="note">The lines have changed since this take was drawn. Render another take to match the lips.</p>' : ''}` : ''}
+        ${big ? `<div class="row">${d.thumb && (c || live) ? `<img alt="The panel" style="height:88px;border:3px solid var(--ink)" ${from(d.thumb)}>` : ''}${t?.data.colour === 'full' && d.coloured?.of === d.image && d.image ? `<img alt="The panel in colour" style="height:88px;border:3px solid var(--ink)" ${from(d.coloured.thumb)}><button data-do="recolour" data-id="${s.id}">Colour it differently</button>` : ''}<span data-drop="panel" data-id="${s.id}">${upload(s.id, 'panel', d.image ? 'Replace the panel' : 'Add a panel', 'btn', 'accept="image/*"')}</span></div>` : ''}
+        <details id="draw-${s.id}"${d.image || d.clips?.length ? '' : ' open'}><summary>${d.image ? 'Draw the panel again from words' : 'No picture? Have the panel drawn'}</summary><div class="sec">${field(s, 'draw', 'What the panel shows', { area: 1, ph: 'Close-up of a girl in a rain-soaked blazer, looking back over her shoulder, night street behind her' })}<small>One moment, like a photo: who, where, and how close. It is drawn in black and white ink.</small><div class="row"><button data-do="draw" data-id="${s.id}"${busy || drawing || !d.draw?.trim() ? ' disabled' : ''}>${drawing ? 'Waiting to be drawn' : `Draw this panel, about ${span(usual('panel', 5, .4))}`}</button></div></div></details></div>
+      <div class="sec">${nameField(s, 'Name this shot')}${field(s, 'prompt', 'What happens in this shot?', { area: 1, ph: 'She turns to the window as rain starts, hair moving in the draught' })}<small>Say who moves, how, and what it leads to. For a cut to a new angle, start a new line.</small>
+        ${cast.length ? `<div><span class="lab">Who is in it?</span><div class="chips">${cast.map(k => `<button data-do="cast" data-id="${s.id}" data-who="${k.id}" aria-pressed="${!!d.characters?.includes(k.id)}">${esc(k.data.name || 'Unnamed')}</button>`).join('')}</div><small>Their looks are added to the prompt.</small></div>` : ''}
+        <div class="grid">${field(s, 'camera', 'Camera', { ph: 'Slow push in' })}${field(s, 'sound', 'Sound', { ph: 'Rain, distant train' })}</div>${t?.data.colour === 'full' ? field(s, 'light', 'Light and sky', { ph: 'Deep blue night, glowing windows' }) : ''}
+        <div class="grid">${choose(s, 'motion', 'Movement', [['calm', 'Calm'], ['lively', 'Lively'], ['action', 'Action, for fights']], 'lively')}${choose(s, 'frames', 'Length', LENGTHS.map(f => [f, `${secs(f)} seconds`]), 73)}${choose(s, 'size', 'Size', [['draft', 'Draft, fastest'], ['standard', 'Standard'], ['large', 'Large, slowest']], 'standard')}${field(s, 'seed', 'Seed', { ph: 'New each time', x: ' inputmode="numeric"' })}</div>
+        <button class="go" data-do="render" data-id="${s.id}"${busy || q.k === 'blank' ? ' disabled' : ''}>${d.clips?.length ? 'Render another take' : 'Render this shot'}, about ${span(costOf(s))}</button>${frames > (+d.frames || 73) ? `<small>This take will be about ${secs(frames)} seconds, so the voice fits.</small>` : ''}
+        <div class="row between"><h2>Voice lines</h2><button data-do="add" data-kind="line" data-parent="${s.id}">Add line</button></div>
+        ${lines.length ? `<ol class="lines">${lines.map(l => line(l, cast)).join('')}</ol>` : `<p class="dim">${cast.length ? 'No lines in this shot.' : `Add characters with voices first, in <a href="#characters-${t?.id}">Characters</a>.`}</p>`}
+        <div class="row">${mover(s.id)}${remove(s.id, 'Remove this shot')}</div></div></div></div>`;
+  },
+  characters(t) {
+    const cast = list('character', t.id), voices = list('voice');
+    return `<div class="pad"><div class="crumb"><a href="#title-${t.id}">${esc(t.data.name || 'Untitled')}</a></div><div class="row between"><h1>Characters</h1><button class="go" data-do="add" data-kind="character" data-parent="${t.id}">Add character</button></div>
+      ${cast.length ? `<ul class="cards">${cast.map(c => `<li id="ch-${c.id}"><div class="who"><div data-drop="panel" data-id="${c.id}">${upload(c.id, 'panel', c.data.thumb ? `<img alt="${esc(c.data.name)}" ${from(c.data.thumb)}>` : 'Add a picture', `face${c.data.thumb ? '' : ' drop'}`, 'accept="image/*"')}</div><div class="sec">${field(c, 'name', 'Name')}${choose(c, 'voice', 'Voice', [['', 'No voice yet'], ...voices.map(v => [v.id, v.data.name || 'Unnamed voice'])], '')}</div></div>
+        ${field(c, 'look', 'Look', { area: 1, ph: 'Short silver hair, school blazer, scar over left eye' })}${t.data.colour === 'full' ? field(c, 'colours', 'Colours', { area: 1, ph: 'Silver-blue hair, teal eyes, navy blazer with gold buttons' }) : ''}${field(c, 'notes', 'Notes', { area: 1, ph: 'Who they are, what they want' })}<div class="row">${mover(c.id)}${remove(c.id, 'Remove')}</div></li>`).join('')}</ul>` : '<p class="dim">No characters yet. Describe each one\'s look once and it is added to every shot they are in.</p>'}
+      ${voices.length ? '' : '<p class="note">There are no voices to choose from yet. Make some in <a href="#voices">Voices</a>.</p>'}</div>`;
+  },
+  about() {
+    if (!S.pre) { S.pre = []; call('prereqs').then(p => { S.pre = p; render(); }, () => { S.pre = null; }); }
+    const demo = list('title').find(t => t.data.demo), time = f => usual('clip', f, .2), longest = time(124);
+    const eps = demo ? list('episode', demo.id) : [], shots = eps.flatMap(e => list('shot', e.id)), lines = shots.flatMap(s => list('line', s.id)), said = lines.filter(l => l.data.audio).length, drawn = shots.filter(s => s.data.image).length, here = jobs().some(j => j.kind === 'clip' && j.state === 'done'), left = shots.filter(s => ['ready', 'failed'].includes(status(s).k) && !s.data.clips?.length);
+    const step = (h, t, b = '') => `<li><h3>${h}</h3><p>${t}</p>${b}</li>`, part = (h, rows) => `<section><h3>${h}</h3><dl>${rows.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl></section>`;
+    return `<section class="hero"><div><div class="sec"><h1>Turn manga panels into a drama</h1><p>Plan your story, give each character a look and a voice, then watch every panel become a moving shot. Everything is made on this ${S.os.kind}, by models in your Drama Studio folder. Nothing you write or draw is sent anywhere.</p>
+      ${demo ? `<p><b>The demo is in your studio.</b> ${plural(eps.length, 'episode')}, ${plural(shots.length, 'shot')} and ${plural(lines.length, 'voice line')}. Scroll down to see it.</p><div class="row"><button data-do="goto" data-to="#title-${demo.id}">Open the demo</button></div>`
+        : `<p>The demo adds a title called “Test: Rooftop Duel”: two fighters with their own voices, and a fight told in 2 episodes, 8 shots and 6 spoken lines. Your own titles stay as they are.</p><button data-do="demo">Create the demo</button><small>This ${S.os.kind} makes the demo itself: two voices, six lines, then eight panels at about ${span(usual('panel', 5, .4))} each. You can render the shots once you have seen them.</small>`}</div>
+      <img alt="A manga page: a swordsman on a rooftop at night, a slash, an impact, and a strip of film" src="/cover.png"></div></section>
+    <div class="pad"><div class="chips">${[['how', 'Make an episode'], ['guide', 'Every feature'], ['times', 'Render times'], ['know', 'Good to know'], ['app', 'The app'], ['help', 'If something goes wrong']].map(([k, t]) => `<button data-do="jump" data-to="about-${k}">${t}</button>`).join('')}</div>
+      ${demo ? `<section class="sec" id="about-demo"><div class="row between"><h2>${esc(demo.data.name || 'The demo')}</h2><div class="row">${left.length ? `<button class="go" data-do="demoRender" data-id="${demo.id}">Render ${left.length === shots.length ? 'all ' : ''}${plural(left.length, 'shot')}, about ${span(left.reduce((a, s) => a + costOf(s), 0))}</button>` : ''}<button data-do="film" data-id="${demo.id}"${left.length ? '' : ' class="go"'}>${PLAY}Play the demo</button><button data-do="demoRemove" data-id="${demo.id}">Remove the demo</button></div></div>
+        <p class="dim">${said < lines.length ? `${said} of ${lines.length} voice lines spoken so far.` : `All ${lines.length} voice lines are spoken.`} ${drawn < shots.length ? `${drawn} of ${shots.length} panels drawn so far.` : ''} ${left.length === shots.length ? 'Nothing renders until you ask. To try just one, open a shot and press Render this shot.' : ''}</p>
+        ${eps.map(e => `<h3><a href="#episode-${e.id}">${esc(e.data.name || 'Untitled episode')}</a></h3><div class="board">${list('shot', e.id).map(card).join('')}</div>`).join('')}</section>` : ''}
+      <h2 id="about-how">Make your first episode</h2><ol class="how">
+        ${step('Create a title', 'A title is one drama. It holds its episodes and characters. Press + Add title in the sidebar and type its name.', '<button data-do="add" data-kind="title">Add a title</button>')}
+        ${step('Give your characters voices', 'In Voices, write a sample line and press Make a voice. Not right? Press it again for a different one. You can also copy a voice from a recording.', '<a class="btn" href="#voices">Open Voices</a>')}
+        ${step('Add the characters', 'Open Characters under your title. Write each look once, such as “short silver hair, school blazer”, and pick a voice. The look is added to every shot they are in.')}
+        ${step('Add an episode and its panels', 'Open the title, press Add episode, then drop your panel pictures on it. Each picture becomes a shot, in file name order. Crop full manga pages into single panels first. No artwork? Add a blank shot and have its panel drawn from your words.')}
+        ${step('Describe each shot', 'Open a shot and write what moves: “she turns to the window as rain starts”. The panel already shows the scene, so describe the action: who moves, how, and what it leads to. Start a new line for each cut to a new angle. Then choose who is in it, the movement, the camera and the sound.')}
+        ${step('Add the dialogue', 'Press Add line in a shot, choose who speaks, add a mood such as “whispering”, and write the words. Press Speak it to hear it, or go straight to rendering: the voice is made first, and the lips are drawn to it.')}
+        ${step('Render', 'Press Render this shot, or render everything that is ready from the episode. Try Draft size first to check the movement. Watch it on the Rendering screen.')}
+        ${step('Choose the best take', 'Rendering again adds another take and keeps the old ones. Click a take to make it the one you use, then sharpen it to double its width and height.')}
+        ${step('Play it together', 'Press the play button beside the episode or the title in the sidebar. The shots play in order with their voices. The arrow button next to it saves the video to your Downloads folder.')}
+      </ol>
+      <h2 id="about-guide">Every feature</h2><div class="guide">
+        ${part('Rendering', [['The shot in progress', 'A moving preview, the current step and the time left. The preview is small and stays blurry until the end. Use it to check movement and layout; the finished clip is sharp.'], ['GPU and memory', 'The last 10 minutes, updated every two seconds. Point at a chart to read any moment, or open Readings by minute for a table. Memory shows as fine, tight or critically low.'], ['Up next', 'Renders, sharpening and voices run one at a time. Do next moves a job to the front, Remove takes it out. Pause queue lets the current job finish and starts nothing new.'], ['Finished', 'The last 12 jobs and how long each took. If one failed, the reason is shown with Try again.'], ["What's using memory", 'The apps holding the most memory, so you know what to close before a big render.'], ['ComfyUI', 'The program that runs the video models. It starts by itself when a render needs it. Stop it when you are done to free its memory.']])}
+        ${part('Titles and episodes', [['Title', 'Its name, what it is about, and the picture shape, used when you play or download and for shots that have no panel. The story text is for your own planning and does not affect renders.'], ['Colour', 'As drawn keeps your panels as they are. Full colour turns each black and white panel into a colour anime frame before its next render, which adds about 3 minutes the first time. Write each character’s colours once in Characters, and they are asked for in every shot that character is in. Each shot has its own Light and sky. Colour it differently, in a shot, tries again.'], ['Episodes', 'Each has a name, what happens, and a bar for how many shots are rendered. The arrows change the order.'], ['Play', 'The play buttons in the sidebar join the shots into one video, in story order: one episode, or the whole title. Takes drawn around their voice line play with their own sound, so voice and lips stay together. For older takes the voice is laid on top, and the player offers to render them again so the lips match. Shots you have not rendered yet show their panel. Click a shot under the video to jump to it. It works while something is rendering.'], ['Download', 'Saves the same video to your Downloads folder as an MP4, up to 1280 pixels wide or tall. It never replaces an earlier download.'], ['Shot board', 'Every shot at a glance. Blue dashes mean planned, solid blue means queued, pink means rendering now, black means done and red means it failed.'], ['Add panels, Add a blank shot', 'Bring in several pictures at once, or start a shot from words alone. Words alone tend to look like a photo, so add “black and white manga style” if you want ink.']])}
+        ${part('Characters', [['Look', 'Added to the prompt of every shot the character is in. Match it to the drawing: if the look says blazer and the panel shows a robe, the clothes will change.'], ['Voice', 'Used for all their lines.'], ['Picture and notes', 'For your own reference. They are not sent to the model.']])}
+        ${part('Voices', [['Make a voice', 'Speaks your sample line in a new voice. Directions go in square brackets, such as [calm] or [low male voice].'], ['Use a recording', 'Copies the voice in a WAV, MP3 or M4A file. Then type the exact words spoken in it. Only use your own voice, or one you have permission to copy.']])}
+        ${part('Shots', [['Panel', 'The first frame of the clip. The video takes its shape from the panel, so nothing is stretched. Without a picture, describe one and the app draws it in black and white ink.'], ['What happens, Camera, Sound', 'Together these tell the model what to do. Every clip comes with its own sound, and Sound guides it.'], ['Movement', 'Calm is for quiet moments, Lively for talking and everyday action. Action is for fights: big changes of pose, speed lines, impact flashes and a fast camera. It works best at 3 seconds or longer.'], ['Cuts', 'Each line you write in What happens becomes its own camera angle, spread over the shot. A cut near a voice line moves to just before it, so the picture is on whoever speaks. Two or three lines suit a 5 second fight.'], ['Length and size', 'From 0.9 to 5.2 seconds. If the voice needs longer, the shot grows to fit it, up to 8.7 seconds. Very short shots tend to look stiff. Draft is the smallest and fastest, Large the slowest.'], ['Seed', 'Leave it empty for a different result each time. To repeat a take you liked, copy the seed shown under it.'], ['Takes', `Every version of the shot. Show in ${S.os.files} opens the folder with the video file.`], ['Sharpen', 'Redraws a finished take at twice the width and height with SeedVR2.'], ['Voice lines', 'Who speaks, the mood, and the words. Lines are spoken before the shot is drawn, and the mouth is drawn to them. If something happens before they speak, set a Pause before it, so the words start when the action is done. Choose Off screen for a narrator or a thought, so nobody in the picture moves their lips. If you change a line, render another take to match the lips again.']])}
+        ${part('Saving and undo', [['Saving', 'Everything saves as you type.'], ['Remove and Undo', 'Removing a title or episode removes everything inside it and its waiting renders. Undo shows for about 9 seconds and brings it all back. Clips you already made stay in the Drama Studio folder.']])}
+      </div>
+      <h2 id="about-times">How long a render takes</h2><p class="dim">At Standard size, ${here ? `based on renders on this ${S.os.kind}` : 'measured on a Mac mini M6 with 24 GB. The times change to your own once you have rendered something'}. Colouring a panel adds about 3 minutes, once. It takes longer when memory is tight.</p>
+      <ul class="times">${LENGTHS.map(f => `<li><span>${secs(f)} seconds</span><div class="bar"><i style="width:${time(f) / longest * 100}%"></i></div><span>${span(time(f))}</span></li>`).join('')}</ul>
+      <h2 id="about-know">Good to know</h2><div class="guide">
+        ${part('Your files', [['Drama Studio folder', `${esc(S.root)}. Everything is inside it. To remove the app, delete the folder.`], ['Clips', 'Saved in ComfyUI/output/studio, in a folder for each title and episode.'], ['Downloads', 'Joined episodes and titles go to your Downloads folder.'], ['Your plan, panels and voices', 'Saved in studio/data. Copy that folder to back up your work.']])}
+        ${part('Not included yet', [['Splitting pages', 'The app does not cut a manga page into panels.'], ['GPU temperature and power', 'Left out, because a Mac only shows them with an administrator password.']])}
+        ${part('Licences', [['Voices', "Made with Fish Audio S2 Pro, whose licence covers research and non-commercial use only."], ['Video', "Made with MiniMax H3. Its licence does not cover the EU, the UK, South Korea or the US, and that includes showing the videos there. It has its own terms for commercial use, so read it before you sell anything."], ['Being honest', 'Say that a video was made with AI when you share it. Downloads carry a note about it inside the file. Only copy a voice with that person’s permission.'], ...(S.os.home ? [['Report a problem', `Something wrong with the app, or something harmful made with it? <a href="${esc(S.os.home)}/issues" target="_blank" rel="noopener">Tell us on GitHub</a>.`]] : [])])}
+      </div>
+      <h2 id="about-app">The app on this ${S.os.kind}</h2><section class="sec"><p>Close the window whenever you like: a render that has started carries on. With nothing left to do, the studio stops by itself after 10 minutes and frees the memory.</p>
+        <ul class="pre">${(S.pre || []).map(p => `<li>${st(p.ok ? 'ok' : 'crit', p.name)}<span class="dim">${esc(p.found)}</span></li>`).join('')}</ul>
+        <div class="row"><button data-do="setup">Check and repair prerequisites</button><button data-do="icon">Add a Drama Studio icon</button><button data-do="quit">Quit Drama Studio</button></div></section>
+      <h2 id="about-help">If something goes wrong</h2><div class="guide">
+        ${part('Fixes', [['The lips don\'t match the voice', 'That take was drawn before the line was spoken or changed. Render another take. It also helps if the face is clear in the panel and the speaker is chosen under Who is in it.'], ['The movement is stiff', 'Set Movement to Action, make the shot at least 3 seconds, and write strong verbs: lunges, spins, slams, leaps. Say what the camera does too.'], ['A render failed or ran out of memory', 'Close other apps, browser tabs first. Then try a shorter length or Draft size and press Try again.'], ['A voice line will not start', 'Give the character a voice in Characters. If that voice came from a recording, type its exact words.'], ['The queue is not moving', 'Check that it is not paused. Renders started in ComfyUI itself also run first.'], ['Something is missing or damaged', 'Press Check and repair prerequisites, just above. It checks every part and downloads only what is missing.'], ['The clip changed the drawing', 'Make each look match the panel, and use shorter, simpler action.'], ['The app stopped answering', 'It reconnects by itself. If it does not, close the window and start Drama Studio again. A render already running carries on.']])}
+      </div><p class="dim">Powered by MiniMax H3. Built with Fish Audio. Rendered by ComfyUI. Sharpened by SeedVR2.</p></div>`;
+  },
+  voices() {
+    const all = list('voice');
+    return `<div class="pad"><div class="row between"><h1>Voices</h1><button class="go" data-do="add" data-kind="voice">Add voice</button></div><p class="dim">Make a voice from a sample line, or copy one from a recording of yourself or someone who has agreed to it. Fish Audio's model is licensed for research and non-commercial use only.</p>
+      ${all.length ? `<ul class="cards">${all.map(v => { const d = v.data, j = jobs().filter(x => x.target === v.id).sort((a, b) => a.pos - b.pos).pop(), busy = ['queued', 'running'].includes(j?.state), who = list('character').filter(c => c.data.voice === v.id).map(c => c.data.name || 'Unnamed');
+        return `<li id="vo-${v.id}">${field(v, 'name', 'Name')}${field(v, 'text', 'Sample line', { area: 1, ph: '[calm] I waited for you all winter.' })}<div class="row"><button data-do="sample" data-id="${v.id}"${busy || !d.text?.trim() ? ' disabled' : ''}>${busy ? (j.state === 'queued' ? 'Queued' : 'Making it…') : d.from === 'sample' ? 'Make a different voice' : 'Make a voice'}</button>${upload(v.id, 'recording', 'Use a recording', 'btn', 'accept="audio/*"')}${d.audio ? playBtn(d.audio) : ''}</div>
+          ${d.audio ? field(v, 'transcript', 'Exact words in the recording', { area: 1, ph: 'Type every word that is spoken' }) : ''}${j?.state === 'failed' ? `<p class="err">${esc(j.error)}</p>` : ''}
+          <p>${d.audio && d.transcript?.trim() ? st('ok', 'Ready to use') : d.audio ? st('warning', 'Type its exact words to use it') : st('blank', 'No sound yet')} <span class="dim">${who.length ? `Used by ${esc(who.join(', '))}` : ''}</span></p><div>${remove(v.id, 'Remove')}</div></li>`; }).join('')}</ul>` : '<p class="dim">No voices yet.</p>'}</div>`;
+  },
+};
+function line(l, cast) {
+  const d = l.data, j = jobs().filter(x => x.target === l.id).sort((a, b) => a.pos - b.pos).pop(), busy = ['queued', 'running'].includes(j?.state);
+  return `<li id="ln-${l.id}"><div class="grid">${choose(l, 'character', 'Who', [['', 'Choose'], ...cast.map(c => [c.id, c.data.name || 'Unnamed'])], '')}${field(l, 'mood', 'Mood', { ph: 'whispering' })}${choose(l, 'off', 'Speaker', [['', 'Seen speaking'], ['1', 'Off screen, or thinking']], '')}${choose(l, 'wait', 'Pause before it', [['', 'None'], ...[.5, 1, 1.5, 2, 2.5, 3, 4].map(n => [n, `${n} second${n === 1 ? '' : 's'}`])], '')}</div>${field(l, 'text', 'Line', { area: 1 })}
+    <div class="row"><button data-do="speak" data-id="${l.id}"${busy || !d.text?.trim() ? ' disabled' : ''}>${busy ? (j.state === 'queued' ? 'Queued' : 'Speaking…') : d.audio ? 'Speak it again' : 'Speak it'}</button>${d.audio ? `${playBtn(d.audio)}<button class="quiet" data-do="reveal" data-path="${esc(d.audio)}">Show in ${S.os.files}</button>` : ''}${remove(l.id, 'Remove')}</div>${d.audio && d.spoken !== d.text ? '<small>The text has changed since this was spoken.</small>' : ''}${j?.state === 'failed' ? `<p class="err">${esc(j.error)}</p>` : ''}</li>`;
+}
+function navHtml(cur) {
+  const n = waiting().length + (running() ? 1 : 0), m = S.sys.at(-1), here = h => location.hash === h || (h === '#studio' && cur.view === 'studio') ? ' aria-current="page"' : '';
+  const open = cur.title;
+  return `<div class="brand">Drama Studio</div><a href="#studio"${here('#studio')}>Rendering${n ? `<span class="count">${n}</span>` : ''}</a><a href="#voices"${here('#voices')}>Voices</a><div class="head">Titles</div>
+    ${list('title').map(t => `<div class="nr" id="nr-${t.id}"><a id="nt-${t.id}" href="#title-${t.id}"${here(`#title-${t.id}`)}>${esc(t.data.name || 'Untitled')}</a>${icons(t)}</div>${open === t.id ? `${list('episode', t.id).map((e, i) => `<div class="nr" id="nr-${e.id}"><a class="sub" id="ne-${e.id}" href="#episode-${e.id}"${here(`#episode-${e.id}`) || (cur.episode === e.id ? ' aria-current="true"' : '')}>${i + 1}. ${esc(e.data.name || 'Untitled')}</a>${icons(e)}</div>`).join('')}<a class="sub" id="nc-${t.id}" href="#characters-${t.id}"${here(`#characters-${t.id}`)}>Characters</a>` : ''}`).join('')}
+    <button data-do="add" data-kind="title">+ Add title</button>
+    <div class="foot"><div class="mac"><div>GPU ${m?.gpu ?? '–'}%<div class="bar"><i style="width:${m?.gpu || 0}%"></i></div></div><div>Memory ${m ? `${gb(m.used)} GB` : '–'}<div class="bar"><i style="width:${m ? m.used / m.total * 100 : 0}%"></i></div></div></div><a href="#about"${here('#about')}>About</a></div>`;
+}
+
+// ---- drawing: change only what differs, so typing, playback and focus survive ----
+function morph(a, b) {
+  const form = /^(INPUT|TEXTAREA|SELECT)$/.test(a.nodeName), busy = form && a === document.activeElement, keepA = n => ((n === 'src' || n === 'poster') && a.dataset[n] && a.dataset[n] === b.dataset[n]) || (a.nodeName === 'CANVAS' && /width|height/.test(n)) || (a.nodeName === 'DETAILS' && n === 'open');
+  for (const t of [...a.attributes]) if (!b.hasAttribute(t.name) && !keepA(t.name)) a.removeAttribute(t.name);
+  for (const t of b.attributes) if (a.getAttribute(t.name) !== t.value && !(a.nodeName === 'DETAILS' && t.name === 'open')) a.setAttribute(t.name, t.value);
+  if (busy || a.hasAttribute('data-keep')) return;
+  let cur = a.firstChild; const ids = new Map([...a.children].filter(c => c.id).map(c => [c.id, c]));
+  for (const n of [...b.childNodes]) {
+    let m = n.id ? ids.get(n.id) : null;
+    if (!n.id) for (m = cur; m && (m.id || m.nodeName !== n.nodeName);) m = m.nextSibling;
+    if (m && m.nodeName === n.nodeName) { if (m === cur) cur = cur.nextSibling; else a.insertBefore(m, cur); if (m.nodeType === 3) { if (m.data !== n.data) m.data = n.data; } else morph(m, n); }
+    else a.insertBefore(n, cur);
+  }
+  while (cur) { const x = cur.nextSibling; cur.remove(); cur = x; }
+  if (form && a.type !== 'file') { const v = a.nodeName === 'INPUT' ? b.getAttribute('value') || '' : b.value; if (a.value !== v) a.value = v; }
+}
+function where() {
+  const [, view, id] = location.hash.match(/^#([a-z]+)(?:-([a-f0-9]+))?$/) || [], it = id && get(id);
+  if (view === 'voices' || view === 'about') return { view };
+  if (!views[view] || !it || view === 'studio') return { view: 'studio' };
+  const ep = it.kind === 'shot' ? it.parent : it.kind === 'episode' ? it.id : null;
+  return { view, it, episode: ep, title: ep ? get(ep)?.parent : it.id };
+}
+let due = 0;
+const render = () => { if (!due && !$('#app').hidden) due = requestAnimationFrame(paint), setTimeout(() => due && paint(), 250); };
+function paint() {
+  cancelAnimationFrame(due); due = 0;
+  const cur = where(), tpl = document.createElement('template');
+  tpl.innerHTML = `<main id="main">${views[cur.view](cur.it)}</main>`; morph($('#main'), tpl.content.firstChild);
+  tpl.innerHTML = `<nav aria-label="Studio" id="nav">${navHtml(cur)}</nav>`; morph($('#nav'), tpl.content.firstChild);
+  hydrate(); charts();
+}
+setInterval(() => running() && render(), 1000);
+addEventListener('hashchange', () => { flush(); $('#main').scrollTop = 0; scrollTo(0, 0); render(); });
+
+// ---- charts ----
+function charts() {
+  for (const el of $$('[data-chart]')) {
+    const k = el.dataset.chart, w = el.clientWidth, h = 150, d = S.sys; if (!w) continue;
+    const max = k === 'gpu' ? 100 : (d.at(-1)?.total || 2 ** 34), unit = k === 'gpu' ? v => `${Math.round(v)}%` : v => `${Math.round(v / 2 ** 30)} GB`, now = d.at(-1)?.t || 0, L = 48, B = 22, T = 8;
+    const x = t => L + (w - L - 6) * (1 - (now - t) / 600), y = v => T + (h - T - B) * (1 - v / max), pts = d.filter(s => now - s.t <= 600 && s[k] != null).map(s => [x(s.t), y(s[k])]);
+    const path = pts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join('');
+    const svg = `<svg width="${w}" height="${h}" role="img" aria-label="${k === 'gpu' ? 'GPU use' : 'Memory in use'} over the last 10 minutes">${[0, .5, 1].map(f => `<line x1="${L}" x2="${w - 6}" y1="${y(max * f)}" y2="${y(max * f)}" stroke="var(--rule)"/><text x="${L - 8}" y="${y(max * f) + 4}" text-anchor="end">${unit(max * f)}</text>`).join('')}
+      <text x="${L}" y="${h - 3}">10 min ago</text><text x="${w - 6}" y="${h - 3}" text-anchor="end">Now</text>${pts.length > 1 ? `<path d="${path}L${pts.at(-1)[0]} ${y(0)}L${pts[0][0]} ${y(0)}Z" fill="var(--line)" opacity=".14"/><path d="${path}" fill="none" stroke="var(--line)" stroke-width="2" stroke-linejoin="round"/>` : ''}</svg>`;
+    if (!el.firstChild) { el.innerHTML = '<div></div><div class="tip" hidden></div>'; el.onpointermove = e => { el.at = e.clientX - el.getBoundingClientRect().left; charts(); }; el.onpointerleave = () => { el.at = null; charts(); }; }
+    el.firstChild.innerHTML = svg; const tip = el.lastChild; tip.hidden = el.at == null || pts.length < 2;
+    if (!tip.hidden) {
+      const s = d.filter(q => now - q.t <= 600 && q[k] != null).reduce((a, q) => Math.abs(x(q.t) - el.at) < Math.abs(x(a.t) - el.at) ? q : a), px = x(s.t);
+      el.firstChild.firstChild.insertAdjacentHTML('beforeend', `<line x1="${px}" x2="${px}" y1="${T}" y2="${y(0)}" stroke="var(--ink)"/><circle cx="${px}" cy="${y(s[k])}" r="4.5" fill="var(--line)" stroke="var(--bg)" stroke-width="2"/>`);
+      tip.textContent = `${k === 'gpu' ? `${s.gpu}%` : `${gb(s.used)} GB`} at ${new Date(s.t * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' })}`; tip.style.left = `${Math.min(w - 80, Math.max(80, px))}px`;
+    }
+  }
+}
+const resized = new ResizeObserver(() => charts()); resized.observe($('#main'));
+
+// ---- the player: an episode or a whole title as one video ----
+const F = { id: null, data: null, url: null };
+const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+function filmWait() {
+  if (!F.id || F.data) return;
+  const f = S.films[F.id], w = $('#film .wait'); if (!w) return;
+  w.innerHTML = f ? `<p>Putting ${plural(f.of, 'shot')} together${f.done ? `, ${f.done} of ${f.of} done` : ''}</p><div class="bar"><i style="width:${f.done / f.of * 100}%"></i></div>` : '<p>Opening…</p>';
+}
+async function openFilm(id) {
+  const it = get(id), box = $('#film'), up = it.kind === 'episode' && get(it.parent);
+  closeFilm(); player.pause(); F.id = id;
+  box.innerHTML = `<header><div><h2 id="filmName">${esc(it.data.name || 'Untitled')}</h2><p id="filmSub">${up ? `Episode ${list('episode', up.id).findIndex(e => e.id === id) + 1} of ${esc(up.data.name || 'Untitled')}` : plural(list('episode', id).length, 'episode')}</p></div><div class="row"><button data-do="save" data-id="${id}">${SAVE}Download</button><button data-do="filmClose">Close</button></div></header><div class="screen"><div class="wait"></div></div><footer></footer>`;
+  box.showModal(); filmWait();
+  try {
+    await flush(); const d = await call('film', { id }), parts = await whole(d.file); if (F.id !== id) return;
+    F.data = d; F.url = URL.createObjectURL(new Blob(parts, { type: 'video/mp4' }));
+    const v = Object.assign(document.createElement('video'), { controls: true, playsInline: true, src: F.url });
+    v.onerror = () => v.error && F.url && $('.screen', box).replaceChildren(Object.assign(document.createElement('p'), { textContent: `This video couldn't be played: ${v.error.message || 'the file is damaged'}` }));
+    $('.screen', box).replaceChildren(v); $('#filmSub').textContent += `, ${plural(d.shots.length, 'shot')}, ${clock(d.length)}`; filmFoot(); hydrate();
+    v.ontimeupdate = () => {
+      const n = d.shots.findIndex(s => v.currentTime < s.end - .001), bs = $$('.strip button', box), b = bs[n < 0 ? bs.length - 1 : n];
+      if (!b || b.hasAttribute('aria-current')) return;
+      bs.forEach(x => x.removeAttribute('aria-current')); b.setAttribute('aria-current', 'true');
+      const s = $('.strip', box); s.scrollTo({ left: b.offsetLeft - s.offsetLeft - (s.clientWidth - b.offsetWidth) / 2, behavior: still.matches ? 'auto' : 'smooth' });
+    };
+    v.ontimeupdate(); v.focus(); await v.play().catch(() => 0);
+  } catch (e) { if (F.id === id) $('.screen', box).replaceChildren(Object.assign(document.createElement('p'), { textContent: e.message })); }
+}
+function filmFoot() {
+  const d = F.data, box = $('#film'), many = new Set(d.shots.map(s => s.episode)).size > 1, stills = d.shots.filter(s => s.still && get(s.id)), lips = d.shots.filter(s => ['old', 'changed'].includes(s.lips) && get(s.id) && lipsOf(get(s.id)) !== 'match'), notes = []; let ep;
+  if (stills.length) { const todo = stills.filter(s => !['queued', 'live'].includes(status(get(s.id)).k)); notes.push(`<p>${stills.length === 1 ? '1 shot isn\'t rendered yet, so its panel is shown instead.' : `${stills.length} shots aren't rendered yet, so their panels are shown instead.`}</p>${todo.length ? `<button data-do="filmRender" data-id="${F.id}">Render ${todo.length === 1 ? 'it' : 'them'}, about ${span(todo.reduce((a, s) => a + costOf(get(s.id)), 0))}</button>` : ''}`); }
+  if (lips.length) { const todo = lips.filter(s => !['queued', 'live'].includes(status(get(s.id)).k)); notes.push(`<p>The lips don't match the voice in ${lips.map(s => `<a href="#shot-${s.id}">${esc(nameOf(get(s.id)))}</a>`).join(', ')}. ${lips.length === 1 ? 'That take was' : 'Those takes were'} drawn before the lines were spoken or changed. A new take is drawn around the voice.</p>${todo.length ? `<button data-do="filmLips">Render ${todo.length === 1 ? 'it' : 'them'} again, about ${span(todo.reduce((a, s) => a + costOf(get(s.id)), 0))}</button>` : ''}`); }
+  if (d.silent) notes.push(`<p>${d.silent === 1 ? '1 voice line isn\'t' : `${d.silent} voice lines aren't`} spoken yet.</p>`);
+  if (d.leftOut) notes.push(`<p>${d.leftOut === 1 ? '1 shot has' : `${d.leftOut} shots have`} no panel or clip yet, so ${d.leftOut === 1 ? 'it is' : 'they are'} left out.</p>`);
+  $('footer', box).innerHTML = `<ol class="strip">${d.shots.map((s, i) => {
+    const it = get(s.id), c = it && picked(it), pic = c?.poster || it?.data.thumb, head = many && s.episode !== ep ? `<li class="ep">${list('episode', get(s.episode)?.parent).findIndex(e => e.id === s.episode) + 1}. ${esc(get(s.episode)?.data.name || 'Untitled')}</li>` : ''; ep = s.episode;
+    return `${head}<li><button data-do="filmSeek" data-at="${s.start}">${pic ? `<img alt="" ${from(pic)}>` : '<span class="ph"></span>'}<span>${esc(it ? nameOf(it) : `Shot ${i + 1}`)}</span><small>${clock(s.start)}</small></button></li>`; }).join('')}</ol>${notes.length ? `<div class="notes">${notes.map(n => `<div class="row">${n}</div>`).join('')}</div>` : ''}`;
+}
+function closeFilm() {
+  const url = F.url; Object.assign(F, { id: null, data: null, url: null });
+  $('#film video')?.pause(); if ($('#film').open) $('#film').close(); document.body.append($('#toast')); $('#film').replaceChildren(); if (url) URL.revokeObjectURL(url);
+}
+$('#film').addEventListener('close', () => F.id && closeFilm()); addEventListener('hashchange', closeFilm);
+
+// ---- what the buttons do ----
+let toastTimer;
+function toast(text, label, fn) {
+  const el = $('#toast'); ($('#film').open ? $('#film') : document.body).append(el); el.replaceChildren(Object.assign(document.createElement('span'), { textContent: text })); el.hidden = false;
+  if (fn) el.append(Object.assign(document.createElement('button'), { textContent: label, onclick: () => { el.hidden = true; fn(); } }));
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.hidden = true, fn ? 9000 : 6000);
+}
+const go = h => { location.hash = h; };
+async function add(kind, parent, data) {
+  const it = await act('add', { kind, parent: parent || null, data }); if (!it) return;
+  put(it); if (['title', 'episode', 'shot'].includes(kind)) go(`#${kind}-${it.id}`);
+  render(); setTimeout(() => $(`[id="${it.id}-${kind === 'line' ? 'text' : 'name'}"]`)?.focus(), 80); return it;
+}
+const doing = {
+  add: d => add(d.kind, d.parent, d.kind === 'line' ? { character: get(d.parent).data.characters?.[0] || '' } : {}),
+  async remove(d) {
+    const it = get(d.id), up = it.kind === 'shot' ? `#episode-${it.parent}` : it.kind === 'title' ? '#studio' : null, name = it.data.name || { line: 'The line', shot: nameOf(it) }[it.kind] || `The ${it.kind}`;
+    if (await act('remove', { id: d.id })) { S.items.delete(d.id); if (up) go(up); render(); toast(`${name} was removed.`, 'Undo', () => act('remove', { id: d.id, restore: true })); }
+  },
+  move: d => act('move', { id: d.id, by: +d.by }), goto: d => go(d.to),
+  render: d => act('render', { shot: d.id }), all: d => act('render_all', { episode: d.id }).then(n => n && toast(`${plural(n, 'shot')} added to the queue.`, 'Watch', () => go('#studio'))),
+  draw: d => act('draw', { shot: d.id }), sharpen: d => act('sharpen', { shot: d.id, clip: d.clip }), sample: d => act('sample', { voice: d.id }), speak: d => act('speak', { line: d.id }),
+  cancel: d => act('cancel', { job: d.id }), first: d => act('first', { job: d.id }), pause: () => act('pause', { on: !S.paused }), comfy: d => act('comfy', { action: d.action }), reveal: d => act('reveal', { path: d.path }),
+  again(d) { const j = S.jobs.get(d.id); return { clip: () => act('render', { shot: j.target }), sharpen: () => act('sharpen', { shot: j.target, clip: j.clip }), sample: () => act('sample', { voice: j.target }), line: () => act('speak', { line: j.target }), panel: () => act('draw', { shot: j.target }) }[j.kind](); },
+  pick(d) { edit(d.id, 'pick', d.clip); render(); },
+  cast(d) { const c = new Set(get(d.id).data.characters || []); c.has(d.who) ? c.delete(d.who) : c.add(d.who); edit(d.id, 'characters', [...c]); render(); },
+  async demo() { const t = await act('demo'); if (t) { put(t); render(); toast('The demo is being made. Its voices come first, then its panels.', 'Open it', () => go(`#title-${t.id}`)); } },
+  async demoRender(d) { let n = 0; for (const e of list('episode', d.id)) n += await act('render_all', { episode: e.id }) || 0; if (n) toast(`${plural(n, 'shot')} added to the queue.`, 'Watch', () => go('#studio')); },
+  async demoRemove(d) {
+    const kept = new Set(list('character').filter(c => c.parent !== d.id).map(c => c.data.voice)), ids = [d.id, ...list('voice').filter(v => v.data.demo && !kept.has(v.id)).map(v => v.id)];
+    for (const id of ids) await act('remove', { id }); render(); toast('The demo was removed.', 'Undo', () => ids.forEach(id => act('remove', { id, restore: true })));
+  },
+  film: d => openFilm(d.id), filmClose: closeFilm,
+  filmSeek(d) { const v = $('#film video'); if (v) { v.currentTime = +d.at + .001; v.play().catch(() => 0); } },
+  async filmRender(d) { const it = get(d.id); let n = 0; for (const e of it.kind === 'episode' ? [it] : list('episode', it.id)) n += await act('render_all', { episode: e.id }) || 0; if (F.data) filmFoot(), hydrate(); if (n) toast(`${plural(n, 'shot')} added to the queue.`, 'Watch', () => go('#studio')); },
+  recolour(d) { edit(d.id, 'coloured', null); render(); toast('The panel gets new colours with the next take.'); },
+  async filmLips() {
+    const todo = (F.data?.shots || []).filter(s => get(s.id) && ['old', 'changed'].includes(s.lips) && lipsOf(get(s.id)) !== 'match' && !['queued', 'live'].includes(status(get(s.id)).k)).map(s => s.id), n = todo.length && await act('render_these', { shots: todo });
+    if (F.data) filmFoot(), hydrate(); if (n) toast(`${plural(n, 'shot')} added to the queue. Play again when they are done.`, 'Watch', () => go('#studio'));
+  },
+  async save(d) {
+    if (saving.has(d.id)) return; saving.add(d.id); const b = $('#film [data-do=save]'); if (b) b.disabled = true; render();
+    const r = await act('film_save', { id: d.id }); saving.delete(d.id); render(); const now = $('#film [data-do=save]'); if (now) now.disabled = false;
+    if (r) toast(`Saved to Downloads: ${r.name}. When you share it, say it was made with AI.`, `Show in ${S.os.files}`, () => act('reveal', { path: r.path }));
+  },
+  async icon() { const at = await act('icon'); if (at) toast(`Added to ${at}.`); },
+  async setup() {
+    if (await act('setup') === null) return; leaving = true; gate('Opening the setup screen…');
+    for (let i = 0; i < 90; i++) { await new Promise(r => setTimeout(r, 700)); if ((await hello())?.setup) return location.reload(); }
+    gate('The setup screen didn’t open. Start Drama Studio again.');
+  },
+  async quit() { if (await act('quit') !== null) { leaving = true; gate('Drama Studio is closed. You can close this window.'); } },
+  jump(d) { document.getElementById(d.to).scrollIntoView({ behavior: still.matches ? 'auto' : 'smooth' }); },
+  async play(d) { if (playing === d.path) return player.pause(); try { player.src = await media(d.path); await player.play(); playing = d.path; render(); } catch (e) { toast(`Couldn't play that: ${e.message}`); } },
+};
+document.addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b && !b.disabled) doing[b.dataset.do]({ ...b.dataset }); });
+document.addEventListener('submit', e => { e.preventDefault(); if (e.target.dataset.form === 'title') { const name = $('#new-title').value.trim(); if (name) add('title', null, { name }); else $('#new-title').focus(); } });
+document.addEventListener('input', e => { const { id, f } = e.target.dataset; if (f && e.target.nodeName !== 'SELECT') { edit(id, f, e.target.value); render(); } });
+document.addEventListener('change', e => { const { id, f, up } = e.target.dataset; if (f && e.target.nodeName === 'SELECT') { edit(id, f, f === 'frames' ? +e.target.value : e.target.value); render(); } if (up) { const files = [...e.target.files]; e.target.value = ''; take(up, id, files); } });
+const b64 = file => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result.slice(r.result.indexOf(',') + 1)); r.onerror = () => no(new Error(`${file.name} couldn't be read.`)); r.readAsDataURL(file); });
+async function take(kind, id, files) {
+  try {
+    if (kind === 'recording') return files[0] && await act('recording', { id, b64: await b64(files[0]) });
+    const pics = files.filter(f => f.type.startsWith('image/')); if (!pics.length) return files.length && toast('Those files aren\'t pictures.');
+    if (kind === 'panel') return await act('image', { id, b64: await b64(pics[0]) });
+    pics.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })); let n = 0;
+    for (const f of pics) {
+      toast(`Adding panel ${++n} of ${pics.length}…`);
+      const s = await act('add', { kind: 'shot', parent: id, data: {} });
+      if (s && !await act('image', { id: s.id, b64: await b64(f) })) return act('remove', { id: s.id });
+    }
+    toast(`${plural(n, 'panel')} added.`);
+  } catch (e) { toast(e.message); }
+}
+let over = null; const lift = z => { if (over !== z) { over?.classList.remove('over'); over = z; over?.classList.add('over'); } };
+document.addEventListener('dragover', e => { if (!e.dataTransfer?.types.includes('Files')) return; e.preventDefault(); lift(e.target.closest('[data-drop]')); });
+document.addEventListener('dragleave', e => { if (!e.relatedTarget) lift(null); });
+document.addEventListener('drop', e => { e.preventDefault(); const z = e.target.closest('[data-drop]'); lift(null); if (z) take(z.dataset.drop, z.dataset.id, [...e.dataTransfer.files]); });
+connect();
+}
+</script>
+</body>
+</html>

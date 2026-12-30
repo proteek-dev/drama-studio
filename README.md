@@ -1,0 +1,90 @@
+![Drama Studio](studio/icon/cover.png)
+
+# Drama Studio
+
+Turn manga panels into an animated drama, on your own computer. Plan titles, episodes, characters and voices, drop in your panels, and watch each one become a moving shot with speech and matching lips. Then play or save a whole episode as one video.
+
+It is free and needs no account. After the first setup it works offline, and your pictures and stories never leave your computer.
+
+> [!IMPORTANT]
+> **Not for use in the European Union, the United Kingdom, South Korea or the United States.** The video model, MiniMax H3, isn't licensed there, and that includes showing the videos it makes. The voice model is for **non-commercial use only**. See [the rules](NOTICE.md).
+
+## What you need
+
+| | Mac | Windows |
+|---|---|---|
+| Computer | Apple chip (M1 or newer) | NVIDIA card, RTX 20 series or newer, 16 GB of its own memory or more |
+| Memory | 24 GB or more | 32 GB or more |
+| System | macOS 15 or newer | Windows 10 or 11, 64-bit, NVIDIA driver 580 or newer |
+| Free disk space | 60 GB | 70 GB |
+
+The setup screen checks all of this for you before it downloads anything.
+
+**What has been tested:** the setup, voices, drawn panels, a finished shot with speech, and saving a video, on a Mac mini M6 with 24 GB. The Windows version **has not been tested yet**, so please [tell us](../../issues) how it goes.
+
+## Start it
+
+1. Press the green **Code** button above, then **Download ZIP**, and unzip it. Put the folder where it can stay, with a short path, and not in iCloud Drive, OneDrive or Dropbox. On Windows, `C:\DramaStudio` is a good place.
+2. Open the starter:
+   - **Mac:** double-click `Drama Studio (Mac).command`. The first time, macOS says it can't check the file. Open System Settings, Privacy & Security, scroll down and press **Open Anyway**.
+   - **Windows:** double-click `Drama Studio (Windows).bat`. If Windows says it protected your PC, press **More info**, then **Run anyway**.
+3. Press **Allow**. A setup screen opens. Read and tick the three rules, press **Allow**, then **Download prerequisites**.
+
+The setup downloads about 48 GB on a Mac and 50 GB on Windows. At 100 Mbit/s that takes a little over an hour. You can pause it, close the window or lose the connection: it carries on where it stopped. The studio opens by itself when everything is ready.
+
+Prefer the terminal? This also avoids the macOS warning:
+
+```bash
+git clone https://github.com/proteek-dev/drama-studio.git
+cd drama-studio
+./"Drama Studio (Mac).command"
+```
+
+## What the setup does
+
+| Step | What it checks or downloads | Size |
+|---|---|---|
+| This computer | System, graphics, memory, free disk space | |
+| Python | Its own copy of Python 3.13, inside this folder. Your own Python is left alone. | 23 MB |
+| Libraries | The exact versions in [`requirements/`](requirements) | 1.1 GB on a Mac, 3.3 GB on Windows |
+| ComfyUI | The program that runs the video models | 14 MB |
+| Models | MiniMax H3, Qwen3-VL, SeedVR2, Fish Audio S2 Pro and two add-ons | 46.7 GB |
+
+It downloads one file at a time and compares each one's SHA-256 fingerprint before using it or starting the next. Nothing is installed outside this folder. To remove Drama Studio, delete the folder.
+
+## Use it
+
+Open **About** at the bottom left. It explains every feature and has a **Create the demo** button: two fighters, two voices, two episodes and eight shots, all made on your computer.
+
+In short: add a title, make voices, add characters, add an episode, drop your panels on it, say what moves in each shot, add the lines, and press **Render**. No artwork? Describe a panel and the app draws it.
+
+On the Mac mini M6 that it was built on, a 3 second shot takes about 5 minutes and a 5 second shot about 8. Colouring a black and white panel adds about 3 minutes, once.
+
+## Update it
+
+Download the new ZIP and copy its files over the old folder, or run `git pull`. Your work and the models stay where they are, and the setup downloads only what changed.
+
+Your work is in `studio/data` and `ComfyUI/output/studio`. Copy those two folders to back it up.
+
+## If something goes wrong
+
+| Problem | What helps |
+|---|---|
+| The setup stops | Press **Try again**. What has arrived is kept. |
+| Something is missing or damaged | Open **About** and press **Check and repair prerequisites**, near the end. |
+| A render runs out of memory | Close other apps, then try a shorter shot or Draft size. |
+| No NVIDIA card is found | Install the newest driver from [nvidia.com](https://www.nvidia.com/drivers). |
+| It doesn't start | Look in `studio/data/launch.log` and `studio/data/helper.log`, and [open an issue](../../issues) with the last lines. |
+
+## For developers
+
+- `studio/launch.py` opens the setup screen or the studio. `studio/prereqs.py` checks and downloads. `studio/engine.py` keeps the plan and runs one job at a time. `studio/machine.py` holds every difference between Mac and Windows.
+- [`requirements.txt`](requirements.txt) lists what the app is built on, and [`requirements/`](requirements) the exact versions for each system. After changing them, run `python tools/make_prerequisites.py`.
+- `python tests/test_downloads.py` tests the downloader. `tests/first_run.py` plays through a new user's first day. GitHub runs both on a fresh Windows machine and a fresh Mac for every change, without the video model.
+- The app listens only on your own computer (127.0.0.1) and refuses requests from other websites.
+
+## Licence
+
+The code is under the [MIT licence](LICENSE). The models and ComfyUI have their own licences: see [NOTICE.md](NOTICE.md).
+
+Powered by MiniMax H3. **Built with Fish Audio.**

@@ -1,0 +1,245 @@
+{
+ "title": {
+  "name": "Test: Rooftop Duel",
+  "logline": "Two fighters claim the same rooftop. One night, one wooden sword, and neither of them will back down.",
+  "shape": "16:9",
+  "colour": "full"
+ },
+ "characters": [
+  {
+   "key": "hayate",
+   "name": "Hayate",
+   "look": "a young man with short spiky black hair and a long black coat over a dark shirt, holding a wooden practice sword",
+   "notes": "Has trained on this roof alone for three years. Proud, quiet, hates surprises.",
+   "voice": {
+    "name": "Hayate, low and steady",
+    "text": "[low male voice, steady] I trained on this roof every night for three years. If you want it, you will have to take it from me."
+   },
+   "colours": "Jet black hair, amber eyes, a long black coat with a crimson lining, a honey brown wooden sword"
+  },
+  {
+   "key": "mira",
+   "name": "Mira",
+   "look": "a young woman with one long silver-white braid, a white sleeveless martial arts jacket and steel gauntlets",
+   "notes": "New in the city and looking for a real opponent. Jokes when she is nervous.",
+   "voice": {
+    "name": "Mira, bright and bold",
+    "text": "[bright young female voice, confident] Everyone in this city says you are the best. Funny. I was hoping for a challenge tonight."
+   },
+   "colours": "Silver-blue hair, teal eyes, a white jacket with teal trim, white trousers, polished steel gauntlets"
+  }
+ ],
+ "episodes": [
+  {
+   "name": "The challenge",
+   "synopsis": "Mira climbs onto the roof where Hayate trains. He tells her to leave. She raises her fists instead.",
+   "shots": [
+    {
+     "name": "Face to face",
+     "who": [
+      "hayate",
+      "mira"
+     ],
+     "prompt": "The two fighters stare each other down across the rooftop. A violent gust hits, his long coat snaps sideways and her braid whips behind her, and dust and scraps of paper race between them. She slides one foot back and raises her fists.\nExtreme close-up of his narrowed eyes as he grips the wooden sword and his hair thrashes in the wind.",
+     "camera": "Slow push in between them with small amplitude",
+     "sound": "Night wind, distant traffic",
+     "frames": 73,
+     "motion": "lively",
+     "light": "Deep indigo night sky, violet clouds, thousands of glowing city windows, cool moonlight",
+     "draw": "Very wide establishing view of a flat city rooftop at night, a water tower in the middle distance and skyscrapers behind. Two small full-body figures stand far apart with a wide empty gap between them. At the far left edge stands Hayate, a young man with short spiky black hair, a long black coat over a dark shirt, holding a plain wooden practice sword, the sword lowered and pointing at the ground beside his leg. At the far right edge stands Mira, a young woman with one long silver-white braid, a white sleeveless martial arts jacket with black trim, and steel gauntlets on both forearms, fists down at her sides, her braid blowing away to the right.",
+     "drawSeed": 12,
+     "drawSize": [
+      864,
+      480
+     ],
+     "ratio": 1.8
+    },
+    {
+     "name": "The warning",
+     "who": [
+      "hayate"
+     ],
+     "prompt": "He snaps the wooden sword up and points it straight at the viewer, eyes cold, hair and coat thrashing in the wind.",
+     "camera": "Push in with large amplitude at fast speed to his face, then keep drifting closer as his hair whips in the wind",
+     "sound": "Cloth snapping in the wind",
+     "lines": [
+      {
+       "who": "hayate",
+       "mood": "cold",
+       "text": "You should have stayed off my rooftop."
+      }
+     ],
+     "frames": 73,
+     "motion": "lively",
+     "light": "Deep indigo night sky, glowing city windows far below, cool blue moonlight",
+     "draw": "Close-up of Hayate, a young man with short spiky black hair, a long black coat over a dark shirt, holding a plain wooden practice sword. He points the wooden sword straight toward the viewer with a cold stare, night skyline behind him.",
+     "drawSeed": 11,
+     "drawSize": [
+      544,
+      736
+     ],
+     "ratio": 0.7391,
+     "portrait": "hayate"
+    },
+    {
+     "name": "The answer",
+     "who": [
+      "mira"
+     ],
+     "prompt": "Her steel fist is clenched in front of her face. She lowers it and reveals a confident smirk, tilts her head and talks straight at the viewer, the braid swinging behind her.",
+     "camera": "Slow push in on her face with small amplitude",
+     "sound": "Metal creaking, night wind",
+     "lines": [
+      {
+       "who": "mira",
+       "mood": "teasing",
+       "text": "Your rooftop? I don't see your name on it."
+      }
+     ],
+     "frames": 73,
+     "motion": "lively",
+     "light": "Deep indigo night, soft city glow behind her, cool blue moonlight",
+     "draw": "Tight close-up of a face and a fist. Mira, a young woman with one long silver-white braid and a high white collar with black trim, smirks with one eyebrow raised. She holds one clenched steel gauntlet right in front of her chin, large in the foreground, filling the lower half of the picture. Night skyline behind her. Only her face, collar and the gauntlet are visible.",
+     "drawSeed": 12,
+     "drawSize": [
+      640,
+      640
+     ],
+     "ratio": 1.0,
+     "portrait": "mira"
+    },
+    {
+     "name": "First clash",
+     "who": [
+      "hayate",
+      "mira"
+     ],
+     "prompt": "They are locked together, his wooden sword grinding against her steel gauntlets as white sparks burst out. He roars and shoves forward, she slides back, twists under the blade and spins, her braid whipping in a circle.\nExtreme close-up of her fierce eyes and gritted teeth as she drives her gauntlet straight at the viewer, speed lines streaking past.\nLow wide shot. He swings the sword in a huge arc and a bright white slash trail tears through the air. A shockwave cracks the rooftop, chunks of concrete fly outward, and she flips backward through the air and lands sliding on one hand.",
+     "camera": "Arc shot around them with large amplitude at fast speed, shaking strongly",
+     "sound": "A ringing clash of wood on steel, fast whooshes, cracking concrete",
+     "frames": 124,
+     "motion": "action",
+     "light": "Deep indigo and violet night, the impact blazing orange and gold",
+     "draw": "Action drawing with radial speed lines. Hayate, a young man with short spiky black hair, a long black coat over a dark shirt, holding a plain wooden practice sword swings the sword from the left and Mira, a young woman with one long silver-white braid, a white sleeveless martial arts jacket with black trim, and steel gauntlets on both forearms blocks it with her crossed gauntlets on the right, a bright impact flash between them.",
+     "drawSeed": 11,
+     "drawSize": [
+      864,
+      480
+     ],
+     "ratio": 1.8
+    }
+   ]
+  },
+  {
+   "name": "The last strike",
+   "synopsis": "Mira drives him back across the roof. Hayate bets everything on one leap. By dawn, the rooftop has two owners.",
+   "shots": [
+    {
+     "name": "Driven back",
+     "who": [
+      "hayate",
+      "mira"
+     ],
+     "prompt": "She charges and throws a storm of punches, her fists smearing into streaks. He skids backward and blocks each one with the sword, dust exploding at his feet with every hit.\nExtreme close-up of his boots grinding to a halt at the edge of the roof, gravel spraying off into the dark.\nOverhead shot of the grey concrete rooftop. He ducks under her last punch, whirls around with his coat fanning out, and slashes. She leaps high over the blade, twisting in the air.",
+     "camera": "Tracking shot racing sideways with them at fast speed",
+     "sound": "Quick heavy thuds, shoes scraping, whooshes",
+     "frames": 124,
+     "motion": "action",
+     "light": "Deep indigo night sky, city lights streaking past, sparks glowing orange",
+     "draw": "Action drawing with horizontal speed lines on a city rooftop. Mira, a young woman with one long silver-white braid, a white sleeveless martial arts jacket with black trim, and steel gauntlets on both forearms drives a punch forward from the left while Hayate, a young man with short spiky black hair, a long black coat over a dark shirt, holding a plain wooden practice sword slides backward on the right, guarding with the sword held sideways, dust at his feet.",
+     "drawSeed": 11,
+     "drawSize": [
+      864,
+      480
+     ],
+     "ratio": 1.8
+    },
+    {
+     "name": "The leap",
+     "who": [
+      "hayate"
+     ],
+     "prompt": "He hangs in the air in front of the full moon, then drops toward the viewer, swinging the sword down with both hands, coat spreading like wings.\nExtreme close-up of his narrowed amber eyes, lips pressed tight, as the blade edge blazes white and rushes at the viewer, speed lines streaming past.",
+     "camera": "Low angle looking up, tilting down fast as he falls",
+     "sound": "Rushing air, a rising roar of wind",
+     "lines": [
+      {
+       "who": "hayate",
+       "mood": "shouting",
+       "text": "This ends now!"
+      }
+     ],
+     "frames": 73,
+     "motion": "action",
+     "light": "A huge pale gold full moon in a deep indigo night sky, silver rim light",
+     "draw": "Low angle looking up. Hayate, a young man with short spiky black hair, a long black coat over a dark shirt, holding a plain wooden practice sword leaps high in the night sky with the sword raised over his head in both hands, coat spread like wings, a huge full moon behind him.",
+     "drawSeed": 11,
+     "drawSize": [
+      480,
+      864
+     ],
+     "ratio": 0.5556
+    },
+    {
+     "name": "Caught",
+     "who": [
+      "mira"
+     ],
+     "prompt": "The blade slams between her raised steel gauntlets and a ring of dust blasts outward. Her arms shake, then hold, and cracks race along the wood as splinters fly.\nClose-up of her calm face, nothing covering it, splinters drifting past as her teal eyes lock on the viewer and she speaks.",
+     "camera": "Shaking strongly on the impact",
+     "sound": "A huge impact, then wood splitting",
+     "lines": [
+      {
+       "who": "mira",
+       "mood": "calm",
+       "text": "Not today.",
+       "wait": 2
+      }
+     ],
+     "frames": 90,
+     "motion": "action",
+     "light": "Deep indigo night, the impact glowing orange and gold",
+     "draw": "Tight close-up. In the foreground two clenched steel gauntlets press together from the left and the right and trap a wooden sword blade that comes down from the top edge of the picture. Long cracks and flying splinters in the wood. Just behind the gauntlets is the calm, sharp-eyed face of Mira, a young woman with silver-white hair and a high collar. Only her face, collar and the gauntlets are visible. Radial speed lines.",
+     "drawSeed": 13,
+     "drawSize": [
+      544,
+      736
+     ],
+     "ratio": 0.7391
+    },
+    {
+     "name": "Dawn",
+     "who": [
+      "hayate",
+      "mira"
+     ],
+     "prompt": "They sit back to back on the rooftop, out of breath, shoulders heaving, hair and coat blowing in the morning wind while clouds race across the sunrise. He wipes his chin, tips his head back against hers and turns toward her with a tired grin.\nClose-up of her face from the front, loose silver hair blowing across it, as she opens one eye, breaks into a laugh and throws her head back, dust glowing in the sunlight.",
+     "camera": "Arc shot slowly around them with small amplitude",
+     "sound": "Morning birds, soft wind",
+     "lines": [
+      {
+       "who": "hayate",
+       "mood": "out of breath",
+       "text": "Same time tomorrow?"
+      },
+      {
+       "who": "mira",
+       "mood": "laughing",
+       "text": "Only if you bring a better sword."
+      }
+     ],
+     "frames": 141,
+     "motion": "lively",
+     "light": "A peach and gold dawn sky with soft pink clouds, warm light on both of them",
+     "draw": "Quiet scene on a city rooftop at dawn. Hayate, a young man with short spiky black hair, a long black coat over a dark shirt, holding a plain wooden practice sword and Mira, a young woman with one long silver-white braid, a white sleeveless martial arts jacket with black trim, and steel gauntlets on both forearms sit on the ground back to back, tired and smiling, a broken wooden sword lying beside them, wide sky above.",
+     "drawSeed": 11,
+     "drawSize": [
+      864,
+      480
+     ],
+     "ratio": 1.8
+    }
+   ]
+  }
+ ]
+}

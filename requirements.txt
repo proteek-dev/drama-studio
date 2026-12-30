@@ -1,0 +1,52 @@
+# What Drama Studio is built on. You don't need to install these yourself: the setup screen does it,
+# into a private folder inside this one, from the exact versions in requirements/mac.txt or requirements/windows.txt.
+#
+# After changing this file, make the two exact lists again:
+#   MACOSX_DEPLOYMENT_TARGET=15.0 uv pip compile requirements.txt --generate-hashes --python-version 3.13 --python-platform aarch64-apple-darwin -o requirements/mac.txt
+#   uv pip compile requirements.txt --generate-hashes --torch-backend cu132 --python-version 3.13 --python-platform x86_64-pc-windows-msvc -o requirements/windows.txt
+
+# the app
+aiohttp
+av>=17.1.0
+numpy
+Pillow
+psutil
+
+# ComfyUI v0.50.0, which runs the video models
+torch==2.16.0
+torchvision
+torchsde
+einops
+transformers>=4.50.3
+tokenizers>=0.22.2
+sentencepiece
+safetensors>=0.4.2
+yarl>=1.18.0
+pyyaml
+scipy
+tqdm
+alembic
+SQLAlchemy>=2.0.0
+filelock
+comfyui-frontend-package==1.62.3
+comfyui-workflow-templates==0.11.145
+comfyui-embedded-docs==0.5.21
+comfy-aimdo==0.6.2
+comfy-kitchen==0.2.45
+requests
+simpleeval>=1.0.0
+blake3
+kornia>=0.7.1
+spandrel
+pydantic~=2.0
+pydantic-settings~=2.0
+PyOpenGL>=3.1.8
+comfy-angle
+
+# ComfyUI-GGUF, which reads the smaller model files
+gguf>=0.13.0
+protobuf
+
+# Fish Audio S2 Pro voices
+mlx-audio==0.6.13
+mlx-cpu==0.33.0; sys_platform == "win32"  # on Windows the voice engine runs on the processor, and doesn't ask for this by itself

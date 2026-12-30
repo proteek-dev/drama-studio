@@ -1,0 +1,10 @@
+# made on each computer, never shared
+/runtime/
+/ComfyUI/
+/voice-model/
+/studio/data/
+
+__pycache__/
+*.part
+.DS_Store
+Thumbs.db
