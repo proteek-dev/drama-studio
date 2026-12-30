@@ -41,11 +41,11 @@ jobs:
         run: ${{ matrix.python }} tests/test_downloads.py
       - name: Play through a first day
         run: ${{ matrix.python }} tests/first_run.py
-      - name: Start again, and once more while it is open
+      - name: Start again, once more while it is open, and from the icon
         run: |
           ${{ matrix.python }} studio/launch.py --no-window
           ${{ matrix.python }} studio/launch.py --no-window
-          ${{ matrix.python }} tests/first_run.py --no-voice --no-comfy
+          ${{ matrix.python }} tests/first_run.py --no-voice --no-comfy --icon
       - name: Logs
         if: always()
         shell: bash

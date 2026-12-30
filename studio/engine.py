@@ -18,6 +18,7 @@ import re
 import shutil
 import sqlite3
 import struct
+import subprocess
 import sys
 import time
 import unicodedata
@@ -1236,7 +1237,7 @@ class Studio:
     async def rpc_icon(self):
         try:
             return await asyncio.to_thread(machine.add_icon, ROOT)
-        except OSError as e:
+        except (OSError, subprocess.CalledProcessError) as e:
             raise Problem(f"The icon couldn't be added: {e}.")
 
     # ---- serving -----------------------------------------------------------------

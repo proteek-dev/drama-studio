@@ -9,7 +9,7 @@ PY="runtime/python/bin/python3"
 say() {
   echo "$1"
   [ -n "$STUDIO_ALLOW" ] || /usr/bin/osascript -e 'on run a' -e 'display dialog (item 1 of a) with title "Drama Studio" buttons {"OK"} default button 1' -e 'end run' "$1" >/dev/null 2>&1
-  exit 1
+  exit 2
 }
 
 if [ "$(/usr/sbin/sysctl -n hw.optional.arm64 2>/dev/null)" != 1 ]; then

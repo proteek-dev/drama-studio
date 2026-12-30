@@ -9,6 +9,7 @@ import asyncio
 import base64
 import json
 import os
+import subprocess
 import sys
 import time
 import urllib.error
@@ -21,6 +22,7 @@ BASE = f"http://127.0.0.1:{PORT}"
 p = argparse.ArgumentParser()
 p.add_argument("--no-voice", action="store_true")
 p.add_argument("--no-comfy", action="store_true")
+p.add_argument("--icon", action="store_true", help="also adds the Drama Studio icon to this computer and starts the app with it")
 a = p.parse_args()
 began = time.time()
 
@@ -176,6 +178,8 @@ async def studio():
                 note("     ", {k: v for k, v in (await r.json())["system"].items() if k in ("os", "python_version", "pytorch_version", "comfyui_version", "argv")})
         parts = await call("prereqs")
         ok("About shows every part as ready", all(x["ok"] for x in parts), [f"{x['name']}: {x['found']}" for x in parts])
+        if a.icon:
+            ok("the icon is added", True, await call("icon"))
         await call("quit")
         await ws.close()
     until(lambda: not hello(), 40, "the studio quits")
@@ -183,6 +187,19 @@ async def studio():
     if not a.no_comfy:
         until(lambda: not up(comfy), 40, "ComfyUI quits too")
         ok("ComfyUI quits too", True)
+    if a.icon:
+        if os.name == "nt":
+            for place in ("Programs", "Desktop"):
+                link = subprocess.run(["powershell", "-NoProfile", "-Command", f"[Environment]::GetFolderPath('{place}')"], capture_output=True, text=True).stdout.strip() + "\\Drama Studio.lnk"
+                ok(f"there is an icon in {place}", Path(link).is_file(), link)
+            os.startfile(link)
+        else:
+            subprocess.run(["/usr/bin/open", Path.home() / "Applications" / "Drama Studio.app"], check=True)
+        until(hello, 90, "the icon starts Drama Studio")  # the setup screen, if this computer skipped the models
+        ok("the icon starts Drama Studio", True, "the studio" if hello().get("studio") else "the setup screen")
+        ok("it can read its own folder", ask("/")[0] == 200)
+        ask("/stop", {})
+        until(lambda: not hello(), 40, "it quits again")
 
 
 def up(url):

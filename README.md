@@ -26,7 +26,7 @@ The setup screen checks all of this for you before it downloads anything.
 
 1. Press the green **Code** button above, then **Download ZIP**, and unzip it. Put the folder where it can stay, with a short path, and not in iCloud Drive, OneDrive or Dropbox. On Windows, `C:\DramaStudio` is a good place.
 2. Open the starter:
-   - **Mac:** double-click `Drama Studio (Mac).command`. The first time, macOS says it can't check the file. Open System Settings, Privacy & Security, scroll down and press **Open Anyway**.
+   - **Mac:** double-click `Drama Studio (Mac).command`. The first time, macOS says it can't check the file. Open System Settings, Privacy & Security, scroll down and press **Open Anyway**. If macOS then asks whether Terminal or Drama Studio may open files in your Desktop, Documents or Downloads folder, press **Allow**: that is where you put the app.
    - **Windows:** double-click `Drama Studio (Windows).bat`. If Windows says it protected your PC, press **More info**, then **Run anyway**.
 3. Press **Allow**. A setup screen opens. Read and tick the three rules, press **Allow**, then **Download prerequisites**.
 
@@ -74,6 +74,7 @@ Your work is in `studio/data` and `ComfyUI/output/studio`. Copy those two folder
 | Something is missing or damaged | Open **About** and press **Check and repair prerequisites**, near the end. |
 | A render runs out of memory | Close other apps, then try a shorter shot or Draft size. |
 | No NVIDIA card is found | Install the newest driver from [nvidia.com](https://www.nvidia.com/drivers). |
+| On a Mac, the icon says it can't open its folder | System Settings, Privacy & Security, Files & Folders: allow Drama Studio. |
 | It doesn't start | Look in `studio/data/launch.log` and `studio/data/helper.log`, and [open an issue](../../issues) with the last lines. |
 
 ## For developers

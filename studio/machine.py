@@ -5,12 +5,15 @@ Works with Python's own library until the prerequisites are in; psutil is only n
 import asyncio
 import collections
 import ctypes
+import json
 import os
 import platform
+import plistlib
 import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -201,6 +204,22 @@ def downloads():
     return Path.home() / "Downloads"
 
 
+ICON_APP = """on run
+	try
+		do shell script "/bin/bash " & quoted form of START & " quiet 2>&1"
+	on error said number n
+		if n is 2 then return -- it has already said what is wrong
+		if said contains "not permitted" then
+			set said to "macOS didn't let Drama Studio open its own folder. Allow it in System Settings, Privacy & Security, Files & Folders, then open Drama Studio again."
+		else
+			set said to "Drama Studio didn't start. The reason is in studio/data/launch.log, in its folder."
+		end if
+		display dialog said with title "Drama Studio" buttons {"OK"} default button 1
+	end try
+end run
+"""
+
+
 def add_icon(root):
     """A Drama Studio icon that starts the app: in Applications on a Mac, in the Start menu and on the desktop on Windows. Returns where it is."""
     root = Path(root)
@@ -214,19 +233,25 @@ def add_icon(root):
                 break
         else:
             raise OSError("your Applications folder already has two other apps with this name")
-        (inside / "MacOS").mkdir(parents=True, exist_ok=True)
-        (inside / "Resources").mkdir(exist_ok=True)
-        shutil.copyfile(art / "icon.icns", inside / "Resources" / "icon.icns")
-        (inside / "Info.plist").write_text(
-            '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n'
-            "<plist version=\"1.0\"><dict><key>CFBundleName</key><string>Drama Studio</string><key>CFBundleIdentifier</key><string>" + ours + "</string>"
-            "<key>CFBundleExecutable</key><string>start</string><key>CFBundleIconFile</key><string>icon</string><key>CFBundlePackageType</key><string>APPL</string>"
-            "<key>CFBundleShortVersionString</key><string>1.0</string></dict></plist>\n", encoding="utf-8")
-        start = inside / "MacOS" / "start"
-        quoted = "'" + str(root / "studio" / "start.sh").replace("'", "'\\''") + "'"
-        start.write_text(f"#!/bin/bash\nexec /bin/bash {quoted} quiet\n", encoding="utf-8")
-        start.chmod(0o755)
-        os.utime(app)
+        # A real little app, not a script: macOS only offers to open the Desktop, Documents and Downloads folders to those.
+        with tempfile.TemporaryDirectory() as tmp:
+            new = Path(tmp) / app.name
+            subprocess.run(["/usr/bin/osacompile", "-o", new, "-"], input=ICON_APP.replace("START", json.dumps(str(root / "studio" / "start.sh"), ensure_ascii=False)), text=True, capture_output=True, check=True)
+            inside = new / "Contents"
+            about = plistlib.loads((inside / "Info.plist").read_bytes())
+            why = "Drama Studio's folder is in here."
+            about.update(CFBundleName="Drama Studio", CFBundleIdentifier=ours, CFBundleShortVersionString="1.0", CFBundleIconFile="icon",
+                         NSDesktopFolderUsageDescription=why, NSDocumentsFolderUsageDescription=why, NSDownloadsFolderUsageDescription=why, NSRemovableVolumesUsageDescription=why)
+            about.pop("CFBundleIconName", None)
+            (inside / "Info.plist").write_bytes(plistlib.dumps(about))
+            for old in ("applet.icns", "Assets.car"):
+                (inside / "Resources" / old).unlink(missing_ok=True)
+            shutil.copyfile(art / "icon.icns", inside / "Resources" / "icon.icns")
+            subprocess.run(["/usr/bin/codesign", "--force", "--sign", "-", new], capture_output=True, check=True)
+            app.parent.mkdir(exist_ok=True)
+            if app.exists():
+                shutil.rmtree(app)
+            shutil.move(new, app)
         return f"the Applications folder in your home folder, as {app.stem}"
     script = (
         "$w = New-Object -ComObject WScript.Shell\n"
