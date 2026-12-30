@@ -26,6 +26,11 @@ class Unreadable(Exception):
 
 
 # ---- finding the panels of a page ------------------------------------------------------
+class Panel(tuple):
+    """(left, top, right, bottom) of a panel between slanted gutters. sides: the lines it lies behind, as (a, b, c) with ax + by <= c. core: the largest upright box inside them."""
+    sides, core = (), None
+
+
 def panels(im):
     """The panels of a comic page as (left, top, right, bottom), found by the empty gutters around them. Empty if there are no gutters."""
     k = min(1, (1e6 / (im.width * im.height)) ** 0.5)
@@ -35,8 +40,14 @@ def panels(im):
         if np.mean(np.abs(edge - paper) < 28) > 0.25:
             found = around(np.abs(g - paper) < 28) if paper > 90 else ruled(np.abs(g - paper) < 12)
             if len(found) > 1:
-                return [tuple(round(v / k) for v in a) for a in found]
-    return []
+                break
+    else:
+        found = []
+    # drawings that run off the page leave no margin to start from, so the gutters themselves are looked for as well
+    straight = lined(g > 227) if np.mean(g > 227) > 0.02 else []
+    if len(straight) > 1 and (len(straight) > len(found) or sum(map(area, found)) < 0.85 * sum(area(box) for box, _ in straight)):  # panels fill a page, figures on white don't
+        return [trimmed(box, sides, k) for box, sides in straight]
+    return [tuple(round(v / k) for v in a) for a in found]
 
 
 def around(empty):
@@ -54,6 +65,92 @@ def around(empty):
         if (x.stop - x.start) * (y.stop - y.start) > 0.02 * side * side:
             found += split(gutter, zones == i, (x.start, y.start, x.stop, y.stop))
     return [a for a, full in found if min(a[2] - a[0], a[3] - a[1]) > 0.09 * side and area(a) > 0.03 * side * side and full > 0.7]
+
+
+def lined(empty):
+    """The panels between straight white gutters, level or slanted, that run from one side of the page or of a part of it to the other. Gives (box, sides)."""
+    side = min(empty.shape)
+    ys, xs = np.mgrid[: empty.shape[0], : empty.shape[1]]
+
+    def gutter(bare, inside):
+        """The best level or slanted gutter through a part, as (how sure, height at the left, rise per pixel, half its width)."""
+        h, w = bare.shape
+        if h < 0.18 * side or w < 0.09 * side:
+            return None
+        rows = np.arange(h)[:, None]
+        nothing = np.full((h, w), h)
+        above = rows - np.maximum.accumulate(np.where(bare, -nothing, rows), axis=0)  # how far it is to the nearest drawing, up and down
+        below = np.minimum.accumulate(np.where(bare, 2 * nothing, rows)[::-1], axis=0)[::-1] - rows
+        at = np.unique(np.linspace(0, w - 1, min(w, 240)).astype(int))
+        full, best = inside[:, at].sum(axis=1).max(), None
+        few = at[2::5]  # enough to rule out nearly every line at once
+        drawn = np.concatenate([(inside & ~bare)[:, few], np.zeros((1, len(few)), bool)]).ravel()  # the last row stands for everything outside
+        flat = np.arange(h, dtype=np.int32)[:, None]
+        for rise in np.arange(-0.36 * w, 0.36 * w + 1, 3):
+            line = flat + np.rint(rise * few / w).astype(np.int32)
+            line[(line < 0) | (line > h)] = h
+            hits = drawn.take(line * len(few) + np.arange(len(few), dtype=np.int32)).sum(axis=1)
+            maybe = np.flatnonzero(hits <= 0.09 * len(few))
+            if len(maybe):  # of the lines that are left, only those in the middle of a gutter
+                near = line[maybe]
+                far = np.where(near < h, above[near % h, few] - below[near % h, few], 0), np.where(near < h, above[near % h, few] + below[near % h, few], 0)
+                maybe = maybe[(abs(np.median(far[0], axis=1)) <= 6) & (np.median(far[1], axis=1) < 0.12 * side)]
+            for y in maybe:
+                line = y + np.rint(rise * at / w).astype(int)
+                on = (line >= 0) & (line < h)
+                on[on] = inside[line[on], at[on]]
+                line, where = line[on], at[on]
+                if len(line) <= 0.9 * full or bare[line, where].mean() <= 0.95:
+                    continue
+                up, down = above[line, where], below[line, where]
+                a, b = np.median(up), np.median(down)
+                if abs(a - b) > 2 or not 0.004 * side < a + b < 0.1 * side:  # only the middle of a gutter
+                    continue
+                give = 2.5 + 0.2 * (a + b)
+                sure = min(np.mean(abs(up - a) < give), np.mean(abs(down - b) < give))  # both of its edges are straight: white in a drawing is not
+                if sure > 0.72 and (not best or sure > best[0]):
+                    best = (sure, y, rise / w, (a + b) / 2)
+        return best
+
+    def parts(inside, sides, deep=0):
+        drawn = inside & ~empty
+        down, right = np.flatnonzero(drawn.any(axis=1)), np.flatnonzero(drawn.any(axis=0))
+        if not len(down):
+            return []
+        x0, y0, x1, y1 = int(right[0]), int(down[0]), int(right[-1]) + 1, int(down[-1]) + 1
+        if min(x1 - x0, y1 - y0) < 0.09 * side:
+            return []
+        here = slice(y0, y1), slice(x0, x1)
+        level, upright = gutter(empty[here], inside[here]), gutter(empty[here].T, inside[here].T)
+        if deep > 7 or not (level or upright):
+            return [((x0, y0, x1, y1), sides)]
+        if not upright or level and level[0] >= upright[0]:
+            _, start, slope, half = level
+            a, b, c = -slope, 1.0, y0 + start - slope * x0
+        else:
+            _, start, slope, half = upright
+            a, b, c = 1.0, -slope, x0 + start - slope * y0
+        off = a * xs + b * ys - c
+        return parts(inside & (off < 0), [*sides, (a, b, c - half)], deep + 1) + parts(inside & (off > 0), [*sides, (-a, -b, -c - half)], deep + 1)
+    return parts(np.ones_like(empty), [])
+
+
+def trimmed(box, sides, k):
+    """A panel at the size of the picture. A slightly slanted side is cut straight; a steep one is kept, and cut() clears what lies behind it."""
+    x0, y0, x1, y1 = (v / k for v in box)
+    sides = [(a, b, c / k) for a, b, c in sides]
+    core = [x0, y0, x1, y1]
+    for a, b, c in sides:
+        if abs(b) == 1:
+            ends = [(c - a * x) / b for x in (x0, x1)]
+            core[3 if b > 0 else 1] = min(core[3], *ends) if b > 0 else max(core[1], *ends)
+        else:
+            ends = [(c - b * y) / a for y in (y0, y1)]
+            core[2 if a > 0 else 0] = min(core[2], *ends) if a > 0 else max(core[0], *ends)
+    room = 0.05 * (x1 - x0), 0.05 * (y1 - y0)
+    p = Panel(round(i if abs(i - o) <= room[n % 2] else o) for n, (i, o) in enumerate(zip(core, (x0, y0, x1, y1))))
+    p.sides, p.core = sides, tuple(round(v) for v in core)
+    return p
 
 
 def ruled(empty):
@@ -114,11 +211,12 @@ def in_order(boxes, right_to_left):
     """Reading order: rows from the top, and inside a row from the right for manga, from the left for other comics."""
     if len(boxes) < 2:
         return list(boxes)
+    inner = {b: getattr(b, "core", None) or b for b in boxes}  # slanted panels overlap at their corners
     for low, high, back in ((1, 3, False), (0, 2, right_to_left)):
-        row = sorted(boxes, key=lambda b: b[low])
-        end = row[0][high]
-        for i, b in enumerate(row[1:], 1):
-            if b[low] >= end - 0.12 * min(end - row[0][low], b[high] - b[low]):
+        row = sorted(boxes, key=lambda b: inner[b][low])
+        end = inner[row[0]][high]
+        for i, b in enumerate((inner[b] for b in row[1:]), 1):
+            if b[low] >= end - 0.12 * min(end - inner[row[0]][low], b[high] - b[low]):
                 parts = [in_order(row[:i], right_to_left), in_order(row[i:], right_to_left)]
                 return [x for p in (reversed(parts) if back else parts) for x in p]
             end = max(end, b[high])
@@ -126,9 +224,15 @@ def in_order(boxes, right_to_left):
 
 
 def cut(im, box, room=0.0):
-    """The part of the picture inside a box, with a little room around it."""
+    """The part of the picture inside a box, with a little room around it. Pieces of the neighbours behind a slanted gutter are left white."""
     x, y = (box[2] - box[0]) * room, (box[3] - box[1]) * room
-    return im.crop((max(0, round(box[0] - x)), max(0, round(box[1] - y)), min(im.width, round(box[2] + x)), min(im.height, round(box[3] + y))))
+    at = (max(0, round(box[0] - x)), max(0, round(box[1] - y)), min(im.width, round(box[2] + x)), min(im.height, round(box[3] + y)))
+    im = im.crop(at)
+    if getattr(box, "sides", ()):
+        ys, xs = np.mgrid[at[1]: at[3], at[0]: at[2]]
+        behind = np.any([a * xs + b * ys > c + 1 for a, b, c in box.sides], axis=0)
+        im.paste("white", mask=Image.fromarray((behind * 255).astype("uint8")))
+    return im
 
 
 def smaller(im, side):
@@ -178,12 +282,14 @@ def ask_overview(known):
     return f"""Study the {'first ' if known else ''}picture and fill in this JSON:
 {{"kind": "page" for a comic or manga page with several panels, "sheet" for a character sheet or character design, or "single" for one panel, illustration or photo,
 "reads": "right" if it is manga and is read from right to left, otherwise "left",
-"title": the title of the story if it is written in the picture, otherwise a short fitting title,
+"text": [the words that are lettered in the picture, exactly as written], or [] if there is no text,
+"title": the title of the story if it is written in the picture, otherwise a new title of two to four words for what happens here, never the title of a manga, film or game that exists,
 "logline": what the story is about, in one or two sentences,
 "episode": a short name for this part of the story,
 "synopsis": what happens in this picture from start to end, in one or two sentences,
 "characters": [one entry for each different person or creature that matters, never the same one twice:
- {{"name": the name written or spoken in the picture. If there is none, never invent one: use a short description, such as "Girl with the Umbrella",
+ {{"name": their name if it is in "text", otherwise "",
+ "nickname": what a viewer who doesn't know them would call them, by what sets them apart, such as "Girl with the Umbrella",
  "same": "",
  "look": age, gender, hair and clothes in one phrase, such as "a young woman with short red hair and a grey school coat",
  "colours": the colours of hair, eyes and clothes if the picture is in colour, otherwise "",
@@ -198,16 +304,17 @@ def people(cast):
 
 
 def ask_panel(cast, synopsis, number, of):
-    where = f"This is panel {number} of {of} of a comic page. It shows one moment of this story: {synopsis or 'unknown'} Other panels show the rest, so plan only what you can see in this one." if of > 1 else f"This picture becomes one shot of an animation. The story: {synopsis or 'unknown'}"
+    where = f"This is panel {number} of {of} of a comic page. Plan only what this panel itself shows." if of > 1 else f"This picture becomes one shot of an animation. The story: {synopsis or 'unknown'}"
     return f"""{where}
 The characters:
 {people(cast)}
 
 Plan the animated shot that starts from this picture. Fill in this JSON:
 {{"lettering": [every piece of text drawn in the picture, exactly as written, each with its kind: {{"text": "...", "kind": "speech", "thought", "caption", "sound effect" or "sign"}}], or [] if there is no text,
-"name": a title for the shot, two to four words,
+"drawn": what is drawn in this very picture, in one or two sentences: how close the view is, what each person does with which hand, arm, leg or foot, and what they touch, hit or reach for, if anything,
+"name": a title for the shot, two to four words, that fits what is drawn,
 "who": the keys of the characters that are visible, such as ["C1"],
-"happens": how the picture comes to life in the next three seconds, in one or two sentences: which movements of body, face, hair and clothes follow from this pose, and what the wind, water or dust does. Clear, strong actions; nobody just stands still. Use only the people and things that are drawn: no new weapons, light effects or magic. Leave out feelings and speech,
+"happens": what moves in the three seconds after this drawing, in one or two sentences. Someone makes a big, clear movement that follows from their pose, such as a step, a swing, a turn or a push, with the hand or foot that "drawn" names. Their hair and clothes swing with it, and wind, dust or water moves too. Say only what moves, never what stays as it is. Use only the people and things that are drawn: no new weapons, light effects or magic, and no target if none is drawn. Leave out feelings and speech,
 "camera": one moving camera, such as "Slow push in on her face",
 "sound": the sounds of the scene without speech or music, such as "Rain, distant train",
 "light": time of day, sky and light,
@@ -331,12 +438,21 @@ def many(v):
     return [x for x in v if isinstance(x, dict)] if isinstance(v, list) else []
 
 
+def named(c, text):
+    """What to call someone: by name only if that name is lettered in the picture, because the model likes to make names up."""
+    name, nick = words(c.get("name"), 40), words(c.get("nickname"), 40)
+    nick = nick if not nick or described(nick) else f"The {nick}"  # so that a real name can take its place later
+    plain = lambda v: re.sub(r"[\W_]+", "", str(v)).lower()
+    page = plain("".join(map(str, text)) if isinstance(text, list) else text or "")
+    return name if not nick or name and (plain(name) in page or not page.isascii() and name.isascii()) else nick
+
+
 def overview(text, known, size, taken=0):
     """The checked answer to ask_overview. known: the keys that were offered. taken: how many keys C1, C2… are in use already."""
     a = answer(text)
     cast, seen = [], set()
     for c in many(a.get("characters"))[:MAX_CAST]:
-        name, same = words(c.get("name"), 40), words(c.get("same"), 8)
+        name, same = named(c, a.get("text")), words(c.get("same"), 8)
         look = words(c.get("look"), 260).rstrip(" .")
         if not (name or look) or (name or look).lower() in seen:
             continue
@@ -363,6 +479,12 @@ def kind_of(said, letters):
     return "" if best < 0.6 or "sound" in kind or "sign" in kind else "thought" if "thought" in kind else "caption" if "caption" in kind else "speech"
 
 
+def without(text, absent):
+    """The sentences that don't bring in someone who isn't in the panel: the video model would draw them, or a fight that never happens."""
+    absent = [n for n in absent if n]
+    return " ".join(s for s in re.split(r"(?<=[.!?])\s+", text) if not any(re.search(rf"\b{re.escape(n)}\b", s, re.I) for n in absent))
+
+
 def shot(a, keys):
     """One checked shot. keys: the characters it may name, with their names."""
     if not isinstance(a, dict):
@@ -376,8 +498,8 @@ def shot(a, keys):
         if said and kind and not any(said == x["words"] for x in lines):
             speaker = ln.get("who") if ln.get("who") in keys else who[0] if len(who) == 1 else ""
             lines.append({"who": speaker, "words": said, "mood": words(ln.get("mood"), 40).strip(" []."), "off": ln.get("seen") is False or kind != "speech" or bool(speaker) and speaker not in who})
-    a = {k: re.sub(r"\b[CK]\d+\b", lambda m: keys.get(m[0], "someone"), v) if isinstance(v, str) else v for k, v in a.items()}  # the keys mean nothing to the video model
-    out = {"name": words(a.get("name"), 50).strip(" ."), "who": who, "draw": words(a.get("draw"), 700), "prompt": words(a.get("happens"), 500), "camera": words(a.get("camera"), 120), "sound": words(a.get("sound"), 160),
+    a = {k: re.sub(r"\b[CK]\d+\b", lambda m: keys.get(m[0], "someone"), re.sub(r"(?<=\w) \([CK]\d+\)", "", v)) if isinstance(v, str) else v for k, v in a.items()}  # the keys mean nothing to the video model
+    out = {"name": words(a.get("name"), 50).strip(" ."), "who": who, "draw": words(a.get("draw"), 700), "prompt": without(words(a.get("happens"), 500), [v for k, v in keys.items() if who and k not in who]) or words(a.get("drawn"), 500) or words(a.get("happens"), 500), "camera": words(a.get("camera"), 120), "sound": words(a.get("sound"), 160),
            "light": words(a.get("light"), 160), "motion": a.get("movement") if a.get("movement") in MOVES else "lively", "lines": lines}
     if re.search(r"\b(static|still|fixed|locked|stationary)\b", out["camera"], re.I):  # a shot without any movement looks dead
         out["camera"] = "Slow push in"

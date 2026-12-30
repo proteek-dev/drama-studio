@@ -11,6 +11,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import numpy as np
 from PIL import Image, ImageDraw
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "studio"))
@@ -57,6 +58,33 @@ class Panels(unittest.TestCase):
         ImageDraw.Draw(im).rectangle((550, 455, 920, 700), fill=6)  # a night sky as dark as the paper, between two buildings
         self.assertEqual(self.boxes(im), self.boxes(page(FOUR)))
 
+    def test_no_margin_and_slanted(self):
+        """Five panels that run off the page, with white behind the figures and one slanted gutter: there is no margin to start from."""
+        im = Image.new("L", (1000, 1400), 255)
+        d = ImageDraw.Draw(im)
+        for x in range(-900, 1900, 60):  # speed lines, open to the edges of the page
+            d.line((500, 250, x, -40 if x % 120 else 470), fill=0, width=2)
+        d.polygon([(0, 445), (1000, 525), (1000, 1400), (0, 1400)], fill=255)
+        d.line((0, 445, 1000, 525), fill=0, width=4)
+        d.line((0, 470, 520, 512), fill=0, width=4)
+        d.line((536, 513, 1000, 550), fill=0, width=4)
+        d.line((520, 512, 520, 1400), fill=0, width=4)
+        d.line((536, 513, 536, 1400), fill=0, width=4)
+        for y in (800, 1100):
+            d.line((536, y, 1000, y), fill=0, width=4)
+            d.line((536, y + 14, 1000, y + 14), fill=0, width=4)
+        for x, y in ((300, 200), (700, 220), (250, 950), (760, 680), (780, 960), (740, 1250)):
+            d.ellipse((x - 110, y - 90, x + 110, y + 90), fill=60, outline=0, width=6)
+        d.line((0, 1000, 250, 950), fill=0, width=9)
+        got = reader.panels(im)
+        order = [reader.in_order(got, right) for right in (True, False)]
+        self.assertEqual([[(round(b[0], -2), round(b[1], -2)) for b in o] for o in order], [[(0, 0), (500, 500), (500, 800), (500, 1100), (0, 500)], [(0, 0), (0, 500), (500, 500), (500, 800), (500, 1100)]])
+        top = reader.cut(im.convert("RGB"), order[0][0])
+        self.assertEqual(top.size, (1000, order[0][0][3]))
+        self.assertGreater(np.asarray(top)[-25:, :300].min(), 250)  # the panel below, behind the slanted gutter, is left out
+        for b in got:
+            self.assertLess(len(reader.panels(reader.cut(im.convert("RGB"), b))), 3)  # with fewer than three, a single drawing stays whole
+
     def test_no_page(self):
         self.assertEqual(reader.panels(page([], paper=120)), [])
         dark = page([], paper=4)
@@ -94,10 +122,26 @@ class Answers(unittest.TestCase):
         self.assertEqual(got["camera"], "Slow push in")
 
     def test_keys_and_samples(self):
-        got = reader.shot({"happens": "C1 turns to C2, then C9 leaves.", "who": ["C1"]}, {"C1": "Rin", "C2": "Kai"})
+        got = reader.shot({"happens": "Rin (C1) turns to C2, then C9 leaves.", "who": ["C1"]}, {"C1": "Rin", "C2": "Kai"})
         self.assertEqual(got["prompt"], "Rin turns to Kai, then someone leaves.")
         self.assertEqual(reader.sample({"voice": "low", "sample": "行くぞ！"}), "[low] 行くぞ！ 行くぞ！ 行くぞ！")
         self.assertIn("You know my name", reader.sample({"voice": "", "sample": "Hi."}))
+
+    def test_only_who_is_there(self):
+        keys = {"C1": "Rin", "C2": "The Tall Man"}
+        got = reader.shot({"drawn": "Rin raises her fist.", "happens": "Her fist hits the tall man's face. Her hair whips in the wind.", "who": ["C1"]}, keys)
+        self.assertEqual(got["prompt"], "Her hair whips in the wind.")
+        self.assertEqual(reader.shot({"drawn": "Rin raises her fist.", "happens": "C1 hits C2.", "who": ["C1"]}, keys)["prompt"], "Rin raises her fist.")
+        self.assertEqual(reader.shot({"happens": "C1 hits C2.", "who": ["C1", "C2"]}, keys)["prompt"], "Rin hits The Tall Man.")
+
+    def test_names_are_not_made_up(self):
+        def name(text, **c):
+            return reader.overview(json.dumps({"kind": "page", "text": text, "characters": [{"look": "red hair", **c}]}), set(), None)["cast"][0]["name"]
+        self.assertEqual(name(["GET DOWN, RIN!"], name="Rin", nickname="The Red-Haired Girl"), "Rin")
+        self.assertEqual(name(["GET DOWN!"], name="Rin", nickname="Red-Haired Fighter"), "The Red-Haired Fighter")
+        self.assertEqual(name([], name="Rin", nickname="Girl with the Umbrella"), "Girl with the Umbrella")
+        self.assertEqual(name(["ハヤテ、待て！"], name="Hayate", nickname="The Swordsman"), "Hayate")  # written in another script
+        self.assertTrue(reader.described("The Red-Haired Fighter"))
 
     def test_long_talk(self):
         s = reader.shot({"name": "Talk", "happens": "He talks.", "who": ["C1"], "lines": [{"who": "C1", "words": "This is one more sentence. " * 8}, {"who": "C1", "words": "Done."}]}, {"C1": "Kai"})
