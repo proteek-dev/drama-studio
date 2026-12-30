@@ -32,6 +32,8 @@ The setup screen checks all of this for you before it downloads anything.
 
 The setup downloads about 48 GB on a Mac and 50 GB on Windows. At 100 Mbit/s that takes a little over an hour. You can pause it, close the window or lose the connection: it carries on where it stopped. The studio opens by itself when everything is ready.
 
+To start it like any other program from then on, open **About** in the app and press **Add a Drama Studio icon**, near the end. On a Mac that puts Drama Studio in the Applications folder in your home folder: find it with Spotlight, and keep it in the Dock if you like. It opens in its own window, not in a browser. If macOS asks whether it may open the folder it is in, press **Allow**.
+
 Prefer the terminal? This also avoids the macOS warning:
 
 ```bash
@@ -74,12 +76,13 @@ Your work is in `studio/data` and `ComfyUI/output/studio`. Copy those two folder
 | Something is missing or damaged | Open **About** and press **Check and repair prerequisites**, near the end. |
 | A render runs out of memory | Close other apps, then try a shorter shot or Draft size. |
 | No NVIDIA card is found | Install the newest driver from [nvidia.com](https://www.nvidia.com/drivers). |
-| On a Mac, the icon says it can't open its folder | System Settings, Privacy & Security, Files & Folders: allow Drama Studio. |
+| On a Mac, Drama Studio says it can't open its folder | System Settings, Privacy & Security, Files & Folders: allow Drama Studio. |
 | It doesn't start | Look in `studio/data/launch.log` and `studio/data/helper.log`, and [open an issue](../../issues) with the last lines. |
 
 ## For developers
 
 - `studio/launch.py` opens the setup screen or the studio. `studio/prereqs.py` checks and downloads. `studio/engine.py` keeps the plan and runs one job at a time. `studio/machine.py` holds every difference between Mac and Windows, except the voices: `studio/speak.py` uses mlx-audio on a Mac and `studio/fish.py` (PyTorch) on Windows.
+- On a Mac the studio is shown by a small app of its own, [`studio/mac/window.swift`](studio/mac/window.swift). `studio/mac/window` is that file, built, so users need no developer tools. After changing it, build it again with the command at its top. On Windows the studio opens as an app window of Chrome, Edge or Brave.
 - [`requirements.txt`](requirements.txt) lists what the app is built on, and [`requirements/`](requirements) the exact versions for each system. After changing them, run `python tools/make_prerequisites.py`.
 - `python tests/test_downloads.py` tests the downloader. `tests/first_run.py` plays through a new user's first day. GitHub runs both on a fresh Windows machine and a fresh Mac for every change, without the video model.
 - The app listens only on your own computer (127.0.0.1) and refuses requests from other websites.

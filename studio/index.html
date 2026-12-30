@@ -597,7 +597,7 @@ const doing = {
     for (let i = 0; i < 90; i++) { await new Promise(r => setTimeout(r, 700)); if ((await hello())?.setup) return location.reload(); }
     gate('The setup screen didn’t open. Start Drama Studio again.');
   },
-  async quit() { if (await act('quit') !== null) { leaving = true; gate('Drama Studio is closed. You can close this window.'); } },
+  async quit() { if (await act('quit') !== null) { leaving = true; gate('Drama Studio is closed. You can close this window.'); window.webkit?.messageHandlers?.studio?.postMessage('quit'); } },
   jump(d) { document.getElementById(d.to).scrollIntoView({ behavior: still.matches ? 'auto' : 'smooth' }); },
   async play(d) { if (playing === d.path) return player.pause(); try { player.src = await media(d.path); await player.play(); playing = d.path; render(); } catch (e) { toast(`Couldn't play that: ${e.message}`); } },
 };

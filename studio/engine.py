@@ -112,6 +112,7 @@ class Studio:
             "create table if not exists jobs(id text primary key, kind text, target text, state text, pos real, info text);"
             "create table if not exists meta(k text primary key, v text);"
         )
+        self.leaving = False
         self.clear_leftovers()
         for r in self.db.execute("select id, data from items where kind='line' and data like '%\"audio\"%'").fetchall():
             d = json.loads(r["data"])
@@ -1219,6 +1220,7 @@ class Studio:
     async def rpc_quit(self):
         if self.current or self.making:
             raise Problem("Something is still being made. Stop it first, or just close the window: it carries on, and the studio stops by itself when it is done.")
+        self.leaving = True
         asyncio.get_running_loop().call_later(0.4, lambda: asyncio.create_task(self.leave()))
         return True
 
@@ -1263,11 +1265,12 @@ class Studio:
         """The starter closes an older version this way, after an update."""
         if not self.allowed(request) or request.content_type != "application/json" or self.current or self.making:
             return web.Response(status=403)
+        self.leaving = True
         asyncio.get_running_loop().call_later(0.4, lambda: asyncio.create_task(self.leave()))
         return web.json_response({"ok": True})
 
     async def hello(self, request):
-        return web.json_response({"studio": True, "root": str(ROOT), "code": prereqs.CODE, "busy": bool(self.current or self.making)})
+        return web.json_response({"studio": True, "root": str(ROOT), "code": prereqs.CODE, "busy": bool(self.current or self.making), "leaving": self.leaving})
 
     async def socket(self, request):
         if not self.allowed(request):

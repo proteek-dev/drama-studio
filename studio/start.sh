@@ -35,5 +35,6 @@ fi
 
 export PYTHONUTF8=1 PYTHONDONTWRITEBYTECODE=1
 unset PYTHONPATH PYTHONHOME
+if [ "$1" = app ]; then exec "$PY" studio/launch.py --app; fi  # the Mac app, which shows the studio in its own window
 "$PY" studio/launch.py || exit 1
 [ -n "$1" ] || echo "Drama Studio is open in its own window. You can close this one."

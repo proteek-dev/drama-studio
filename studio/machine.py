@@ -5,6 +5,7 @@ Works with Python's own library until the prerequisites are in; psutil is only n
 import asyncio
 import collections
 import ctypes
+import hashlib
 import json
 import os
 import platform
@@ -175,13 +176,18 @@ def reveal(path):
         subprocess.Popen(f'explorer /select,"{path}"', **SILENT)
 
 
-def open_window(url):
-    """The studio in a window of its own when Chrome, Edge or Brave is here, otherwise in the usual browser."""
+def open_window(url, root):
+    """The studio in a window of its own: the Drama Studio app on a Mac, and Chrome, Edge or Brave on Windows. If that can't be, the usual browser."""
     if MAC:
-        for app in ("Google Chrome", "Microsoft Edge", "Brave Browser"):
-            if any((d / f"{app}.app").is_dir() for d in (Path("/Applications"), Path.home() / "Applications")):
-                return subprocess.Popen(["/usr/bin/open", "-na", app, "--args", f"--app={url}", "--window-size=1320,900"])
-        return subprocess.Popen(["/usr/bin/open", url])
+        try:
+            app, new = renew_icon(root)
+            if not app:  # no icon was added, so the app stays inside this folder
+                app = Path(root) / "runtime" / "Drama Studio.app"
+                new = mac_app(app, root, OURS + ".starter")
+            env = [x for k, v in os.environ.items() if k.startswith("STUDIO_") for x in ("--env", f"{k}={v}")]
+            return subprocess.run(["/usr/bin/open", *(["-n"] if new else []), *env, app], capture_output=True, check=True)
+        except (OSError, subprocess.CalledProcessError):
+            return subprocess.Popen(["/usr/bin/open", url])
     places = [os.environ.get(k) for k in ("ProgramFiles", "ProgramFiles(x86)", "LocalAppData")]
     for tail in (r"Google\Chrome\Application\chrome.exe", r"Microsoft\Edge\Application\msedge.exe", r"BraveSoftware\Brave-Browser\Application\brave.exe"):
         for p in filter(None, places):
@@ -204,20 +210,58 @@ def downloads():
     return Path.home() / "Downloads"
 
 
-ICON_APP = """on run
-	try
-		do shell script "/bin/bash " & quoted form of START & " quiet 2>&1"
-	on error said number n
-		if n is 2 then return -- it has already said what is wrong
-		if said contains "not permitted" then
-			set said to "macOS didn't let Drama Studio open its own folder. Allow it in System Settings, Privacy & Security, Files & Folders, then open Drama Studio again."
-		else
-			set said to "Drama Studio didn't start. The reason is in studio/data/launch.log, in its folder."
-		end if
-		display dialog said with title "Drama Studio" buttons {"OK"} default button 1
-	end try
-end run
-"""
+OURS = "app.dramastudio.local"
+
+
+def about_app(app):
+    try:
+        return plistlib.loads((app / "Contents" / "Info.plist").read_bytes())
+    except (OSError, ValueError, plistlib.InvalidFileException):
+        return {}
+
+
+def mac_app(app, root, name):
+    """Makes the Mac app that shows the studio in its own window (studio/mac/window.swift). Returns False if it was already there and up to date."""
+    here = Path(root) / "studio"
+    program, icon = (here / "mac" / "window").read_bytes(), (here / "icon" / "icon.icns").read_bytes()
+    why = "Drama Studio's folder is in here."
+    about = {"CFBundleName": "Drama Studio", "CFBundleIdentifier": name, "CFBundleExecutable": "Drama Studio", "CFBundleIconFile": "icon", "CFBundlePackageType": "APPL",
+             "CFBundleInfoDictionaryVersion": "6.0", "CFBundleShortVersionString": "1.1", "CFBundleVersion": "1.1", "LSMinimumSystemVersion": "15.0", "NSPrincipalClass": "NSApplication",
+             "NSHighResolutionCapable": True, "NSAppTransportSecurity": {"NSAllowsLocalNetworking": True}, "LSApplicationCategoryType": "public.app-category.video",
+             "NSDesktopFolderUsageDescription": why, "NSDocumentsFolderUsageDescription": why, "NSDownloadsFolderUsageDescription": why, "NSRemovableVolumesUsageDescription": why,
+             "DramaStudioStart": str(here / "start.sh"), "DramaStudioMade": hashlib.sha256(program + icon).hexdigest()}
+    if about_app(app) == about:
+        return False
+    with tempfile.TemporaryDirectory() as tmp:
+        new = Path(tmp) / app.name
+        inside = new / "Contents"
+        (inside / "MacOS").mkdir(parents=True)
+        (inside / "Resources").mkdir()
+        (inside / "Info.plist").write_bytes(plistlib.dumps(about))
+        (inside / "Resources" / "icon.icns").write_bytes(icon)
+        (inside / "MacOS" / "Drama Studio").write_bytes(program)
+        (inside / "MacOS" / "Drama Studio").chmod(0o755)
+        subprocess.run(["/usr/bin/codesign", "--force", "--sign", "-", new], capture_output=True, check=True)
+        app.parent.mkdir(parents=True, exist_ok=True)
+        if app.exists():
+            shutil.rmtree(app)
+        shutil.move(new, app)
+    return True
+
+
+def icons():
+    """Where the icon can be on a Mac. Another app may already have the first name: that one stays as it is."""
+    return [Path.home() / "Applications" / f"{name}.app" for name in ("Drama Studio", "Drama Studio (local)")]
+
+
+def renew_icon(root):
+    """Brings this folder's icon up to date, if it was added. Returns where it is, or None, and whether it was made again."""
+    start = str(Path(root) / "studio" / "start.sh")
+    for app in icons():
+        about = about_app(app)
+        if about.get("CFBundleIdentifier") == OURS and (about.get("DramaStudioStart") == start or "DramaStudioStart" not in about and start in ask("/usr/bin/osadecompile", str(app))):  # the first version was a script
+            return app, mac_app(app, root, OURS)
+    return None, False
 
 
 def add_icon(root):
@@ -225,33 +269,12 @@ def add_icon(root):
     root = Path(root)
     art = root / "studio" / "icon"
     if MAC:
-        ours = "app.dramastudio.local"
-        for name in ("Drama Studio", "Drama Studio (local)"):  # another app may already have the first name: that one stays as it is
-            app = Path.home() / "Applications" / f"{name}.app"
-            inside = app / "Contents"
-            if not app.exists() or (inside / "Info.plist").is_file() and ours.encode() in (inside / "Info.plist").read_bytes():
+        for app in icons():
+            if not app.exists() or about_app(app).get("CFBundleIdentifier") == OURS:
                 break
         else:
             raise OSError("your Applications folder already has two other apps with this name")
-        # A real little app, not a script: macOS only offers to open the Desktop, Documents and Downloads folders to those.
-        with tempfile.TemporaryDirectory() as tmp:
-            new = Path(tmp) / app.name
-            subprocess.run(["/usr/bin/osacompile", "-o", new, "-"], input=ICON_APP.replace("START", json.dumps(str(root / "studio" / "start.sh"), ensure_ascii=False)), text=True, capture_output=True, check=True)
-            inside = new / "Contents"
-            about = plistlib.loads((inside / "Info.plist").read_bytes())
-            why = "Drama Studio's folder is in here."
-            about.update(CFBundleName="Drama Studio", CFBundleIdentifier=ours, CFBundleShortVersionString="1.0", CFBundleIconFile="icon",
-                         NSDesktopFolderUsageDescription=why, NSDocumentsFolderUsageDescription=why, NSDownloadsFolderUsageDescription=why, NSRemovableVolumesUsageDescription=why)
-            about.pop("CFBundleIconName", None)
-            (inside / "Info.plist").write_bytes(plistlib.dumps(about))
-            for old in ("applet.icns", "Assets.car"):
-                (inside / "Resources" / old).unlink(missing_ok=True)
-            shutil.copyfile(art / "icon.icns", inside / "Resources" / "icon.icns")
-            subprocess.run(["/usr/bin/codesign", "--force", "--sign", "-", new], capture_output=True, check=True)
-            app.parent.mkdir(exist_ok=True)
-            if app.exists():
-                shutil.rmtree(app)
-            shutil.move(new, app)
+        mac_app(app, root, OURS)
         return f"the Applications folder in your home folder, as {app.stem}"
     script = (
         "$w = New-Object -ComObject WScript.Shell\n"

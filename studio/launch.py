@@ -6,6 +6,7 @@ import json
 import os
 import socket
 import socketserver
+import subprocess
 import sys
 import threading
 import time
@@ -17,6 +18,7 @@ import machine
 import prereqs
 
 BASE = int(os.environ.get("STUDIO_PORT", 8210))
+APP = "--app" in sys.argv  # started by the Mac app, which shows the page in its own window
 TYPES = {".html": "text/html; charset=utf-8", ".css": "text/css", ".woff2": "font/woff2", ".png": "image/png"}
 direct = urllib.request.build_opener(urllib.request.ProxyHandler({}))  # this computer talking to itself never goes through a proxy
 
@@ -63,25 +65,40 @@ def start(port, script, *args):
     return False
 
 
+def show(port):
+    url = f"http://127.0.0.1:{port}/"
+    if APP:
+        print(url, flush=True)
+    else:
+        machine.open_window(url, prereqs.ROOT)
+
+
 def main():
     setup, window = "--setup" in sys.argv, "--no-window" not in sys.argv
     if setup:  # the studio is closing to make room
         wait(lambda: free(BASE), 25)
+    if APP:
+        try:
+            machine.renew_icon(prereqs.ROOT)  # after an update, for the next time it is opened
+        except (OSError, subprocess.CalledProcessError):
+            pass
     for port in range(BASE, BASE + 10):
         there = hello(port)
         if there and Path(there.get("root", "")) == prereqs.ROOT:
-            if there.get("code") != prereqs.CODE and not there.get("busy"):  # Drama Studio was updated since it started
+            if there.get("leaving"):  # it was just quit: let it finish closing
+                wait(lambda: free(port), 25)
+            elif there.get("code") != prereqs.CODE and not there.get("busy"):  # Drama Studio was updated since it started
                 direct.open(urllib.request.Request(f"http://127.0.0.1:{port}/stop", data=b"{}", method="POST", headers={"Content-Type": "application/json"}), timeout=5).close()
                 wait(lambda: free(port), 25)
             else:
-                return window and machine.open_window(f"http://127.0.0.1:{port}/")
+                return window and show(port)
         if free(port):
             break
     else:
         return machine.say("Every place Drama Studio could use on this computer is taken. Restart the computer and try again.")
     ready = start(port, "launch.py", "--serve") if setup or prereqs.missing() else start(port, "engine.py")
     if ready and window:
-        machine.open_window(f"http://127.0.0.1:{port}/")
+        show(port)
 
 
 # ---- the setup screen --------------------------------------------------------------------

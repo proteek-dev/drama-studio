@@ -202,6 +202,8 @@ async def studio():
         until(hello, 90, "the icon starts Drama Studio")  # the setup screen, if this computer skipped the models
         ok("the icon starts Drama Studio", True, "the studio" if hello().get("studio") else "the setup screen")
         ok("it can read its own folder", ask("/")[0] == 200)
+        if sys.platform == "darwin":
+            ok("it has its own window", subprocess.run(["/usr/bin/pgrep", "-f", "Applications/Drama Studio.app/Contents/MacOS/Drama Studio"], capture_output=True).returncode == 0)
         ask("/stop", {})
         until(lambda: not hello(), 40, "it quits again")
 
