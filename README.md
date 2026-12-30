@@ -79,7 +79,7 @@ Your work is in `studio/data` and `ComfyUI/output/studio`. Copy those two folder
 
 ## For developers
 
-- `studio/launch.py` opens the setup screen or the studio. `studio/prereqs.py` checks and downloads. `studio/engine.py` keeps the plan and runs one job at a time. `studio/machine.py` holds every difference between Mac and Windows.
+- `studio/launch.py` opens the setup screen or the studio. `studio/prereqs.py` checks and downloads. `studio/engine.py` keeps the plan and runs one job at a time. `studio/machine.py` holds every difference between Mac and Windows, except the voices: `studio/speak.py` uses mlx-audio on a Mac and `studio/fish.py` (PyTorch) on Windows.
 - [`requirements.txt`](requirements.txt) lists what the app is built on, and [`requirements/`](requirements) the exact versions for each system. After changing them, run `python tools/make_prerequisites.py`.
 - `python tests/test_downloads.py` tests the downloader. `tests/first_run.py` plays through a new user's first day. GitHub runs both on a fresh Windows machine and a fresh Mac for every change, without the video model.
 - The app listens only on your own computer (127.0.0.1) and refuses requests from other websites.

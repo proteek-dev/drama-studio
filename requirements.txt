@@ -2,8 +2,8 @@
 # into a private folder inside this one, from the exact versions in requirements/mac.txt or requirements/windows.txt.
 #
 # After changing this file, make the two exact lists again:
-#   MACOSX_DEPLOYMENT_TARGET=15.0 uv pip compile requirements.txt --generate-hashes --python-version 3.13 --python-platform aarch64-apple-darwin -o requirements/mac.txt
-#   uv pip compile requirements.txt --generate-hashes --torch-backend cu132 --python-version 3.13 --python-platform x86_64-pc-windows-msvc -o requirements/windows.txt
+#   MACOSX_DEPLOYMENT_TARGET=15.0 uv pip compile requirements.txt --generate-hashes --no-header --no-annotate --python-version 3.13 --python-platform aarch64-apple-darwin -o requirements/mac.txt
+#   uv pip compile requirements.txt --generate-hashes --no-header --no-annotate --torch-backend cu132 --python-version 3.13 --python-platform x86_64-pc-windows-msvc -o requirements/windows.txt
 
 # the app
 aiohttp
@@ -48,5 +48,4 @@ gguf>=0.13.0
 protobuf
 
 # Fish Audio S2 Pro voices
-mlx-audio==0.6.13
-mlx-cpu==0.33.0; sys_platform == "win32"  # on Windows the voice engine runs on the processor, and doesn't ask for this by itself
+mlx-audio==0.6.13; sys_platform == "darwin"  # on Windows, studio/fish.py does this with PyTorch

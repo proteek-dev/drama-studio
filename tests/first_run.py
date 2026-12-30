@@ -48,6 +48,10 @@ def ask(path, body=None, **headers):
         return 0, b""
 
 
+def how(j):
+    return j.get("error") or (f"in {j['took']:.0f} s" if j.get("took") else f"still {j['state']} when the test gave up")
+
+
 def hello():
     code, body = ask("/hello")
     return json.loads(body) if code == 200 else {}
@@ -142,12 +146,12 @@ async def studio():
         if not a.no_voice:
             voice = await call("add", kind="voice", data={"name": "Tester", "text": "[low male voice, steady] I trained on this roof every night for three years."})
             j = await job(await call("sample", voice=voice["id"]), 1500)
-            ok("a voice is made", j["state"] == "done", j.get("error") or f"in {j['took']:.0f} s")
+            ok("a voice is made", j["state"] == "done", how(j))
             ch = await call("add", kind="character", parent=title["id"], data={"name": "Tester", "voice": voice["id"]})
             line = await call("add", kind="line", parent=shot["id"], data={"character": ch["id"], "mood": "calm", "text": "This is a test."})
             j = await job(await call("speak", line=line["id"]), 1500)
             line = next(x for x in (await call("state"))["items"] if x["id"] == line["id"])
-            ok("a line is spoken in that voice", j["state"] == "done", j.get("error") or f"{line['data']['secs']} s of speech in {j['took']:.0f} s")
+            ok("a line is spoken in that voice", j["state"] == "done", f"{line['data'].get('secs')} s of speech, {how(j)}")
         saved = await call("film_save", wait=180, id=title["id"])
         size = Path(saved["path"]).stat().st_size
         import av

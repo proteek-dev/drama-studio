@@ -29,7 +29,7 @@ jobs:
       STUDIO_COMFY_ARGS: --cpu
       PYTHONUTF8: "1"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Double-click (Windows)
         if: runner.os == 'Windows'
         shell: cmd
