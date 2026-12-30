@@ -43,6 +43,15 @@
    "licence": "Apache 2.0, with MiniMax H3 Community License"
   },
   {
+   "to": "ComfyUI/models/text_encoders/qwen3.5_4b_bf16.safetensors",
+   "url": "https://huggingface.co/Comfy-Org/Qwen3.5/resolve/a3f61d217d07c6936174625ce5d06e6079e9393e/text_encoders/qwen3.5_4b_bf16.safetensors",
+   "size": 9319828320,
+   "sha256": "9fb3ae42003750fe2d16350259a3ec07761d6d13a8e2b244a6e22fa9d8050841",
+   "what": "Qwen3.5, reads the pictures you upload",
+   "from": "Comfy-Org/Qwen3.5",
+   "licence": "Apache 2.0"
+  },
+  {
    "to": "ComfyUI/models/vae/minimax_h3_video_vae_fp16.safetensors",
    "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/7361244d1a5a44bb6d1b3e72b9b2fe3d7bba968e/vae/minimax_h3_video_vae_fp16.safetensors",
    "size": 5207808496,

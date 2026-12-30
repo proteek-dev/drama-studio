@@ -39,6 +39,8 @@ jobs:
         run: ./"Drama Studio (Mac).command"
       - name: Downloader tests
         run: ${{ matrix.python }} tests/test_downloads.py
+      - name: Picture reading tests
+        run: ${{ matrix.python }} tests/test_reading.py
       - name: Play through a first day
         run: ${{ matrix.python }} tests/first_run.py
       - name: Start again, once more while it is open, and from the icon

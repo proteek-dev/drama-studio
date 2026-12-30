@@ -176,8 +176,8 @@ async def studio():
             comfy = (await call("state"))["os"]["comfy"]
             async with web.get(comfy + "/object_info") as r:
                 nodes = await r.json()
-            need = ["UnetLoaderGGUF", "CLIPLoaderGGUF", "MiniMaxH3ImageToVideo", "MiniMaxH3SigmaShift", "MiniMaxH3AddGuide", "SaveVideo", "LoraLoaderModelOnly", "VAEDecodeAudio"]
-            ok("ComfyUI starts with every part a render needs", not [x for x in need if x not in nodes], [x for x in need if x not in nodes] or f"{len(nodes)} nodes")
+            need = ["UnetLoaderGGUF", "CLIPLoaderGGUF", "MiniMaxH3ImageToVideo", "MiniMaxH3SigmaShift", "MiniMaxH3AddGuide", "SaveVideo", "LoraLoaderModelOnly", "VAEDecodeAudio", "StudioReaderLoader", "TextGenerateV2"]
+            ok("ComfyUI starts with every part a render and a reading need", not [x for x in need if x not in nodes], [x for x in need if x not in nodes] or f"{len(nodes)} nodes")
             async with web.get(comfy + "/system_stats") as r:
                 note("     ", {k: v for k, v in (await r.json())["system"].items() if k in ("os", "python_version", "pytorch_version", "comfyui_version", "argv")})
         parts = await call("prereqs")
