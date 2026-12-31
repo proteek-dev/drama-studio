@@ -333,6 +333,32 @@ class Plan(unittest.IsolatedAsyncioTestCase):
         order = [r["kind"] for r in self.studio.db.execute("select kind from jobs where state='queued' order by pos")]
         self.assertEqual(order, ["read", "read", "clip", "clip", "clip"])
 
+    async def test_clear_history(self):
+        def at(kind, state, **more):
+            return self.studio.save_job(self.studio.queue(kind, f"{kind}-{state}"), state=state, **more)
+        done, failed = at("clip", "done", finished=5.5, frames=73, mp=1, took=60), at("read", "failed", finished=6, pictures=["a" * 12])
+        waiting, called_off = at("clip", "queued"), at("panel", "cancelled")
+        cleared = lambda: {j["id"] for j in (self.studio.jobrow(r) for r in self.studio.db.execute("select * from jobs")) if j.get("cleared")}
+        order = [r["id"] for r in self.studio.db.execute("select id from jobs order by rowid")]
+        when = await self.studio.rpc_clear()
+        self.assertEqual(cleared(), {done["id"], failed["id"]})  # not what is waiting, nor what was never in the list
+        self.assertEqual([r["id"] for r in self.studio.db.execute("select id from jobs order by rowid")], order)
+        self.assertEqual({**self.studio.job(done["id"]), "cleared": None}, {**done, "cleared": None})  # the time estimates still need it
+        with self.assertRaises(engine.Problem):
+            await self.studio.rpc_clear()
+        later = at("line", "done", finished=9)
+        await self.studio.rpc_clear()
+        await self.studio.rpc_clear(undo=when)  # only what was cleared at that moment comes back
+        self.assertEqual(cleared(), {later["id"]})
+        self.assertEqual((waiting["state"], called_off["state"]), ("queued", "cancelled"))
+        left = engine.DATA / "uploads" / ("a" * 12 + ".jpg")  # its picture is kept for Try again, until the history is cleared
+        left.write_bytes(b"x")
+        engine.Studio().db.close()
+        self.assertTrue(left.is_file())
+        await self.studio.rpc_clear()
+        engine.Studio().db.close()
+        self.assertFalse(left.is_file())
+
     # ---- explained out loud -----------------------------------------------------------------
     async def cast(self):
         title = await self.studio.rpc_add("title", None, {"name": "Bakery"})

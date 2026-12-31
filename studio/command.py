@@ -262,6 +262,8 @@ class Understand:
             return [{"do": "pause", "on": True, "say": "The queue is paused."}]
         if re.fullmatch(r"(?:resume|continue|unpause|restart)(?: the)?(?: queue| rendering| renders?)?|start the queue", t, re.I):
             return [{"do": "pause", "on": False, "say": "The queue goes on."}]
+        if re.fullmatch(r"(?:clear|empty|delete|remove|erase|wipe)(?: (?:all|out|of|the|my|this|whole|entire|render(?:ing)?|finished|job))*(?: (?:history|list|jobs)| finished)", t, re.I):
+            return [{"do": "clear", "say": "The history is cleared."}]
         if re.fullmatch(r"(?:stop|cancel|abort)(?: (?:it|that|this|the|this job|the job|the current))*(?: ?render(?:ing)?| job| shot)?", t, re.I):
             return [{"do": "stop", "say": "Stopping it."}]
         if m := re.fullmatch(r"(?:(?:render|animate|generate)(?: (.+?))?|(?:make|do|give me)(?: (another take|a new take|the video|the clip|the animation)))(?: (?:again|now))?", t, re.I):

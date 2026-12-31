@@ -102,6 +102,8 @@ class Commands(unittest.TestCase):
         for text, want in {"Pause the queue": ("pause", True), "Resume rendering": ("pause", False), "Stop rendering": ("stop", None), "cancel it": ("stop", None), "Stop.": ("stop", None)}.items():
             s = self.step(text, "studio")
             self.assertEqual((s["do"], s.get("on")), want, text)
+        for text in ("Clear all history", "clear the history", "Clear the finished list", "Delete all finished jobs", "Empty the render history"):
+            self.assertEqual(self.step(text, "studio")["do"], "clear", text)
         self.assertIn("lost", said("render this shot", "studio"))
 
     def test_playing(self):

@@ -133,7 +133,7 @@ class Studio:
         self.db.commit()
         for f in (DATA / "films").glob("*.part.mp4"):  # a film that was cut off when the helper last stopped
             f.unlink()
-        wanted = " ".join(r["info"] for r in self.db.execute("select info from jobs where kind='read' and state in ('queued','running','failed')"))
+        wanted = " ".join(r["info"] for r in self.db.execute("select info from jobs where kind='read' and (state in ('queued','running') or state='failed' and json_extract(info,'$.cleared') is null)"))
         for f in (DATA / "uploads").iterdir():  # pictures that were read, or whose reading was called off
             if f.stem not in wanted:
                 f.unlink(missing_ok=True)
@@ -1078,6 +1078,19 @@ class Studio:
             for k, r in enumerate(self.needs(j), 2):  # what it can't be made without goes just before it
                 self.save_job(self.jobrow(r), pos=low - k)
 
+    async def rpc_clear(self, undo=None):
+        """Empties the list of finished jobs, or brings back what was cleared at that moment. They are only marked: the time estimates, a shot's status and Undo still need them."""
+        at = undo or time.time_ns() // 1000
+        which = ("json_extract(info,'$.cleared')=?", (at,)) if undo else ("state not in ('queued','running') and json_extract(info,'$.finished') is not null and json_extract(info,'$.cleared') is null", ())
+        ids = [r["id"] for r in self.db.execute(f"select id from jobs where {which[0]}", which[1])]
+        if not ids and not undo:
+            raise Problem("The history is empty already.")
+        change = "json_remove(info,'$.cleared')" if undo else f"json_set(info,'$.cleared',{at})"
+        self.db.executemany(f"update jobs set info={change} where id=?", [(x,) for x in ids])
+        self.db.commit()
+        self.emit("cleared", {"ids": ids, "at": None if undo else at})
+        return at
+
     async def rpc_pause(self, on):
         self.db.execute("insert or replace into meta values('paused',?)", ("1" if on else "0",))
         self.db.commit()
@@ -1290,7 +1303,7 @@ class Studio:
     async def do(self, j, resume=False):
         self.current, self.cancel_now, self.preview = j, False, None
         if not resume:
-            self.save_job(j, state="running", started=time.time(), stage="Getting ready", step=0, steps=0, error=None)
+            self.save_job(j, state="running", started=time.time(), stage="Getting ready", step=0, steps=0, error=None, cleared=None)
         try:
             await {"clip": self.do_clip, "sharpen": self.do_sharpen, "sample": self.do_sample, "line": self.do_line, "panel": self.do_panel, "read": self.do_read, "tell": self.do_tell}[j["kind"]](j, resume)
             self.save_job(j, state="done", finished=time.time(), took=round(time.time() - j["started"], 1), stage=None)
