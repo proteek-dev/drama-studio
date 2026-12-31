@@ -58,7 +58,7 @@ It downloads one file at a time and compares each one's SHA-256 fingerprint befo
 
 Open **About** at the bottom left. It explains every feature and has a **Create the demo** button: two fighters, two voices, two episodes and eight shots, all made on your computer.
 
-The quick way: on the **Rendering** screen, drop a manga panel, a page or a character sheet under **Start from a picture**. The app reads it, cuts pages into panels and plans everything from it. Check the plan, change what you like, then press **Render**.
+The quick way: on the **Rendering** screen, drop a manga panel, a page or a character sheet under **Start from a picture** and press **Start**. The app reads it, cuts pages into panels and plans everything from it. Check the plan, change what you like, then press **Render**.
 
 Step by step: add a title, make voices, add characters, add an episode, drop your panels on it, say what moves in each shot, add the lines, and press **Render**. No artwork? Describe a panel and the app draws it.
 
