@@ -31,7 +31,7 @@ RUNTIME = ROOT / "runtime"
 DATA = Path(os.environ.get("STUDIO_DATA", HERE / "data")).resolve()
 LIST = json.loads((HERE / "prerequisites.json").read_text(encoding="utf-8"))
 SYSTEM = "mac" if machine.MAC else "windows"
-SKIP = set(os.environ.get("STUDIO_SKIP", "").split(","))  # for automatic tests: "models", "voice", "agreement"
+SKIP = set(os.environ.get("STUDIO_SKIP", "").split(","))  # for automatic tests: "models", "voice", "speech", "agreement"
 SPARE = 5 * 10**9  # disk space left alone, for clips and for the computer itself
 GB = 10**9
 # tells a running studio from newer files on disk
@@ -73,7 +73,7 @@ def mark(path):
 
 
 class Checked:
-    """Files whose fingerprint was right, with their size and date, so a start doesn't have to read 56 GB again."""
+    """Files whose fingerprint was right, with their size and date, so a start doesn't have to read 58 GB again."""
     lock = threading.Lock()
 
     @staticmethod
@@ -94,8 +94,13 @@ class Checked:
             write("checked.json", {})
 
 
+def part(m):
+    """What a model file is for: "voice" speaks, "speech" understands what is said, and "models" draw."""
+    return {"voice-model": "voice", "speech-model": "speech"}.get(m["to"].split("/")[0], "models")
+
+
 def models():
-    return [m for m in LIST["models"] if ("voice" if m["to"].startswith("voice-model/") else "models") not in SKIP]
+    return [m for m in LIST["models"] if part(m) not in SKIP]
 
 
 def installed():
@@ -119,14 +124,14 @@ def python_ok():
     return platform.python_version().startswith(LIST["python"] + ".")
 
 
-def missing(voice=None):
-    """The names of the parts that aren't here. voice=True looks only at what speaking needs, False only at what drawing needs."""
+def missing(only=None):
+    """The names of the parts that aren't here. only: "voice", "speech" or "models", to look at what just that needs."""
     out = [] if agreed() else ["your agreement to the licences"]
     out += [] if python_ok() else [f"Python {LIST['python']}"]
     out += [x["name"] for x in lost_libraries()]
-    if voice is not True:
+    if only in (None, "models"):
         out += [c["name"] for c in LIST["code"] if not code_there(c)]
-    out += [m["what"] for m in models() if not Checked.has(m) and (voice is None or voice == m["to"].startswith("voice-model/"))]
+    out += [m["what"] for m in models() if not Checked.has(m) and only in (None, part(m))]
     return out
 
 
@@ -206,8 +211,8 @@ def survey():
         group("Libraries", f"{len(libs) - len(lost)} of {len(libs)}", not lost, sum(best_file(x)["size"] for x in libs), [{"name": f"{x['name']} {x['version'].split('+')[0]}", "ok": x["name"] not in lost, "size": best_file(x)["size"]} for x in libs]),
     ]
     out += [group(c["name"], "Ready" if code_there(c) else "Missing", code_there(c), c["size"], [{"name": f"{c['repo']}, {c['licence']}", "ok": code_there(c), "size": c["size"]}]) for c in LIST["code"]]
-    for name, voice in (("Video models", False), ("Voice model", True)):
-        rows = [m for m in models() if m["to"].startswith("voice-model/") == voice]
+    for name, kind in (("Video models", "models"), ("Voice model", "voice"), ("Speech recognition", "speech")):
+        rows = [m for m in models() if part(m) == kind]
         ok = [Checked.has(m) for m in rows]
         if rows:
             out.append(group(name, f"{sum(ok)} of {len(ok)} files", all(ok), sum(m["size"] for m in rows), [{"name": m["what"], "file": m["to"].rsplit("/", 1)[1], "from": m["from"], "licence": m["licence"], "ok": k, "size": m["size"]} for m, k in zip(rows, ok)]))

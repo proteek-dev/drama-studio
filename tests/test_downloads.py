@@ -174,7 +174,7 @@ class List(unittest.TestCase):
             self.assertRegex(f["sha256"], r"^[0-9a-f]{64}$")
             self.assertGreater(f["size"], 0)
         for m in data["models"]:
-            self.assertRegex(m["to"], r"^(ComfyUI/models|voice-model)/[\w./-]+$")
+            self.assertRegex(m["to"], r"^(ComfyUI/models|voice-model|speech-model)/[\w./-]+$")
             self.assertRegex(m["url"], r"/resolve/[0-9a-f]{40}/")
 
 

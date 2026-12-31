@@ -1,4 +1,4 @@
-"""Checks how pictures become a plan, with a stand-in for the picture model. Needs the app's own Python packages, but no models.
+"""Checks how pictures and explanations become a plan, with a stand-in for the picture model. Needs the app's own Python packages, but no models.
 
     runtime/python/bin/python3 tests/test_reading.py
 """
@@ -35,6 +35,10 @@ KAI = {"name": "Kai", "same": "", "look": "a tall man with a white beard", "voic
 OVERVIEW = {"kind": "page", "reads": "right", "title": "NIGHT POST", "logline": "A courier meets a lighthouse keeper.", "episode": "Chapter 1: The letter", "synopsis": "She brings him a letter.", "characters": [RIN, KAI]}
 SHOT = {"name": "At the door", "who": ["C1"], "happens": "She knocks and steps back.", "camera": "Slow push in", "sound": "Wind", "light": "Night", "movement": "calm",
         "lines": [{"who": "C1", "words": "DELIVERY FOR KAI!", "mood": "[calling]", "seen": True}, {"who": "C2", "words": "Leave it.", "mood": "gruff", "seen": False}]}
+TOLD_WORDS = "Mira kneads dough behind the counter at night. Ken walks in, soaking wet. She says, we are closed. Slowly push in on her face. Then Ken close up, he lowers his eyes and whispers, please, just one loaf. Warm light from the oven."
+TOLD = {"name": "Closing time", "who": ["C1", "C2"], "happens": ["Mira kneads dough behind the counter. Ken walks in, soaking wet.", "Close-up: Ken lowers his eyes.", "Ken whispers, asking for one loaf."], "camera": "Slow push in on her face", "sound": "",
+        "light": "Night, warm oven light", "movement": "calm", "seconds": 0, "draw": "Mira behind the counter", "lines": [{"who": "C1", "words": "we are closed", "mood": "surprised", "seen": True}, {"who": "C2", "words": "please, just one loaf", "mood": "whispering", "seen": True},
+                                                                                                                     {"who": "C1", "words": "Come back tomorrow, stranger!", "mood": "cold", "seen": True}]}
 
 
 class Panels(unittest.TestCase):
@@ -124,7 +128,7 @@ class Answers(unittest.TestCase):
     def test_keys_and_samples(self):
         got = reader.shot({"happens": "Rin (C1) turns to C2, then C9 leaves.", "who": ["C1"]}, {"C1": "Rin", "C2": "Kai"})
         self.assertEqual(got["prompt"], "Rin turns to Kai, then someone leaves.")
-        self.assertEqual(reader.sample({"voice": "low", "sample": "行くぞ！"}), "[low] 行くぞ！ 行くぞ！ 行くぞ！")
+        self.assertEqual(reader.sample({"voice": "low", "sample": "行くぞ！"}), "行くぞ！ 行くぞ！ 行くぞ！")
         self.assertIn("You know my name", reader.sample({"voice": "", "sample": "Hi."}))
 
     def test_only_who_is_there(self):
@@ -170,6 +174,17 @@ class Plan(unittest.IsolatedAsyncioTestCase):
 
     async def read(self, im, answers, into=""):
         """answers: (words in the question, answer) pairs, or a list of answers to give one after the other."""
+        self.studio.comfy_run = self.answering(answers)
+        names = []
+        for one in im if isinstance(im, list) else [im]:
+            f = io.BytesIO()
+            one.save(f, "PNG")
+            names.append(await self.studio.rpc_upload(base64.b64encode(f.getvalue()).decode()))
+        j = await self.studio.rpc_read(names, into)
+        await self.studio.do(j)
+        return self.studio.job(j["id"])
+
+    def answering(self, answers):
         async def comfy_run(j, graph, want):
             self.assertEqual(want, "words")
             out = {}
@@ -184,15 +199,7 @@ class Plan(unittest.IsolatedAsyncioTestCase):
                 if node["class_type"] == "LoadImage":
                     self.assertTrue((engine.COMFY_DIR / "input" / node["inputs"]["image"]).is_file())
             return out
-        self.studio.comfy_run = comfy_run
-        names = []
-        for one in im if isinstance(im, list) else [im]:
-            f = io.BytesIO()
-            one.save(f, "PNG")
-            names.append(await self.studio.rpc_upload(base64.b64encode(f.getvalue()).decode()))
-        j = await self.studio.rpc_read(names, into)
-        await self.studio.do(j)
-        return self.studio.job(j["id"])
+        return comfy_run
 
     async def test_page(self):
         j = await self.read(page(FOUR), [("fill in this JSON", OVERVIEW), ("Plan the animated shot", SHOT)])
@@ -203,7 +210,7 @@ class Plan(unittest.IsolatedAsyncioTestCase):
         rin, kai = self.all("character")
         self.assertEqual((rin["data"]["name"], rin["parent"]), ("Rin", title["id"]))
         self.assertTrue((engine.ROOT / rin["data"]["thumb"]).is_file())
-        self.assertEqual(self.studio.item(rin["data"]["voice"])["data"]["text"][:24], "[low female voice, dry] ")
+        self.assertEqual(self.studio.item(rin["data"]["voice"])["data"], {"name": "Rin", "text": RIN["sample"], "gender": "female", "age": "young", "sound": "low", "extra": "dry"})
         self.assertEqual(self.all("episode")[0]["data"]["name"], "The letter")
         shots = self.all("shot")
         self.assertEqual([round(s["data"]["ratio"], 1) for s in shots], [2.4, 1.0, 1.0, 2.1])
@@ -325,6 +332,112 @@ class Plan(unittest.IsolatedAsyncioTestCase):
             await self.studio.rpc_read([await self.studio.rpc_upload(base64.b64encode(f.getvalue()).decode())])
         order = [r["kind"] for r in self.studio.db.execute("select kind from jobs where state='queued' order by pos")]
         self.assertEqual(order, ["read", "read", "clip", "clip", "clip"])
+
+    # ---- explained out loud -----------------------------------------------------------------
+    async def cast(self):
+        title = await self.studio.rpc_add("title", None, {"name": "Bakery"})
+        mira = await self.studio.rpc_add("character", title["id"], {"name": "Mira", "look": "a young woman in a white apron"})
+        ken = await self.studio.rpc_add("character", title["id"], {"name": "Ken", "look": "a tall man in a raincoat"})
+        return await self.studio.rpc_add("episode", title["id"], {"name": "One"}), mira, ken
+
+    async def tell(self, id, said, *answers):
+        self.studio.comfy_run = self.answering([("The director says", list(answers))])
+        j = await self.studio.rpc_tell(id, said)
+        await self.studio.do(j)
+        return self.studio.job(j["id"])
+
+    async def test_told_shot(self):
+        ep, mira, ken = await self.cast()
+        shot = await self.studio.rpc_add("shot", ep["id"], {"frames": 73, "sound": "a ticking clock"})
+        j = await self.tell(shot["id"], TOLD_WORDS, TOLD)
+        self.assertEqual((j["state"], j["count"]), ("done", {"line": 2}), j.get("error"))
+        d = self.studio.item(shot["id"])["data"]
+        self.assertEqual(d["prompt"], "Mira kneads dough behind the counter. Ken walks in, soaking wet.\nClose-up: Ken lowers his eyes.")
+        self.assertEqual((d["camera"], d["light"], d["motion"], d["characters"], d["name"]), ("Slow push in on her face", "Night, warm oven light", "calm", [mira["id"], ken["id"]], "Closing time"))
+        self.assertEqual(d["sound"], "a ticking clock")  # nothing was said about it, so it stays
+        lines = [(x["data"]["character"], x["data"]["mood"], x["data"]["text"], x["data"]["off"]) for x in self.all("line")]
+        self.assertEqual(lines, [(mira["id"], "surprised", "We are closed.", ""), (ken["id"], "whispering", "Please, just one loaf.", "")])  # the third was never said
+        self.assertIn("a ticking clock", self.asked[0][0])
+        await self.studio.rpc_unread(j["id"])
+        self.assertEqual({k: v for k, v in self.studio.item(shot["id"])["data"].items() if v}, {"frames": 73, "sound": "a ticking clock"})
+        self.assertEqual(self.all("line"), [])
+        await self.studio.rpc_unread(j["id"], restore=True)
+        self.assertEqual((self.studio.item(shot["id"])["data"]["prompt"], len(self.all("line"))), (d["prompt"], 2))
+        await self.tell(shot["id"], TOLD_WORDS, TOLD)  # said again: the lines are there already
+        self.assertEqual(len(self.all("line")), 2)
+
+    async def test_told_shots(self):
+        ep, mira, ken = await self.cast()
+        await self.studio.rpc_add("shot", ep["id"], {"name": "First"})
+        fly = {"name": "Dawn", "who": [], "happens": ["The camera flies over the roofs."], "camera": "Flying over the roofs", "movement": "calm", "seconds": 5, "lines": [], "draw": "Roofs at dawn"}
+        j = await self.tell(ep["id"], "First the roofs at dawn, five seconds. " + TOLD_WORDS, {"shots": [fly, TOLD]})
+        self.assertEqual((j["state"], j["count"]), ("done", {"shot": 2, "line": 2}), j.get("error"))
+        shots = self.all("shot")
+        self.assertEqual([s["data"]["name"] for s in shots], ["First", "Dawn", "Closing time"])
+        self.assertEqual((shots[1]["data"]["prompt"], shots[1]["data"]["frames"]), ("The camera flies over the roofs.", 124))
+        await self.studio.rpc_unread(j["id"])
+        self.assertEqual([s["data"]["name"] for s in self.all("shot")], ["First"])
+
+    async def test_told_twice_and_badly(self):
+        ep, *_ = await self.cast()
+        shot = await self.studio.rpc_add("shot", ep["id"], {})
+        a, b = await self.studio.rpc_tell(shot["id"], "Mira waves."), await self.studio.rpc_tell(shot["id"], "Then she sits down.")
+        self.assertEqual((a["id"], b["said"]), (b["id"], "Mira waves. Then she sits down."))
+        await self.studio.rpc_cancel(a["id"])
+        for said in ("", "a naked schoolgirl"):
+            with self.assertRaises(engine.Problem):
+                await self.studio.rpc_tell(shot["id"], said)
+        j = await self.tell(shot["id"], "Mira waves.", "Sorry?", "I can't.")
+        self.assertEqual((j["state"], self.studio.item(shot["id"])["data"]), ("failed", {}))
+
+    def test_what_was_really_said(self):
+        self.assertEqual(reader.only_moves(["He slams his sword down.", "Hayate shouts, this ends now!"], [{"words": "This ends now!"}]), (["He slams his sword down."], ""))
+        self.assertEqual(reader.only_moves(["Mira sits.", "The camera stays still."], []), (["Mira sits."], "The camera stays still."))
+        self.assertEqual(reader.only_moves(["Mira asks Ken to sit down."], [{"words": "We are closed."}]), (["Mira asks Ken to sit down."], ""))
+        self.assertEqual(reader.only_moves(["Ken falls. Mira turns.", "Mira turns."], []), (["Ken falls. Mira turns."], ""))
+        self.assertEqual(reader.only_moves(["Mira turns around and shouts, 'Ken, are you okay?' She runs."], [{"words": "ケン、大丈夫"}]), (["Mira turns around and shouts. She runs."], ""))
+        for many in (False, True):
+            self.assertEqual([reader.ask_told([], x, many=many).count('{"english":') for x in ("मीरा आटा गूंध रही है", "ケンが走る", "Zoë opens the café")], [1, 1, 0])
+        for words, english, kept in (("दुकान बंद है", "", 1), ("The shop is closed", "She says, the shop is closed.", 1), ("I have waited for ten long years", "She says, the shop is closed.", 0)):
+            got = reader.told(json.dumps({"english": english, "happens": ["Mira turns."], "who": ["C1"], "lines": [{"who": "C1", "words": words}]}), {"C1": "Mira"}, "मीरा कहती है, दुकान बंद है।")
+            self.assertEqual(len(got["lines"]), kept, words)
+        for words, said, off in (("They found me", "He trips. He thinks, they found me.", True), ("Long ago", "The narrator says, long ago", True), ("no", "He thinks hard and then says, no", False)):
+            self.assertEqual(reader.unseen(words, said), off, said)
+
+    async def test_hints_for_the_listener(self):
+        ep, *_ = await self.cast()
+        await self.studio.rpc_add("character", ep["parent"], {"name": "凛"})
+        at = {"view": "episode", "id": ep["id"]}
+        self.assertEqual(self.studio.hints(at, True), "Mira, Ken, 凛.")
+        self.assertEqual(self.studio.hints(at, True, "hi"), "凛.")  # names in our letters make it write Hindi in our letters too
+        self.assertIn("Render this shot.", self.studio.hints(at, False))
+        self.assertIn("Bakery", self.studio.hints(at, False))
+
+    async def test_later_angles_keep_the_style(self):
+        ep, mira, _ = await self.cast()
+        for name, colour in (("ink.png", "white"), ("paint.png", "red")):
+            Image.new("RGB", (64, 64), colour).save(engine.ROOT / name)
+        for image, full, words in (("ink.png", False, "without any colour"), ("paint.png", False, "colours as <Picture 1>."), ("ink.png", True, "new angle. "), ("", False, "new angle. ")):
+            shot = await self.studio.rpc_add("shot", ep["id"], {"prompt": "She turns.\nShe runs.", "image": image, "characters": [mira["id"]]})
+            later = self.studio.prompt_for(shot, 124, (), full).partition("[Shot 2]")[2]
+            self.assertIn(words, later, (image, full))
+
+    # ---- voices --------------------------------------------------------------------------------
+    async def test_new_mood_is_spoken_again(self):
+        ep, mira, _ = await self.cast()
+        voice = await self.studio.rpc_add("voice", None, {"name": "V", "gender": "female", "age": "child", "audio": "v.wav", "transcript": "Hello."})
+        (engine.ROOT / "v.wav").write_bytes(b"x")
+        self.studio.patch(mira["id"], {"voice": voice["id"]})
+        shot = await self.studio.rpc_add("shot", ep["id"], {})
+        line = await self.studio.rpc_add("line", shot["id"], {"character": mira["id"], "text": "Hello.", "mood": "happy", "audio": "v.wav", "spoken": "Hello."})
+        self.assertEqual(self.studio.unspoken(shot), [])  # spoken by an older version, which didn't note the mood
+        self.studio.patch(line["id"], {"spokenMood": "happy"})
+        self.assertEqual(self.studio.unspoken(shot), [])
+        self.studio.patch(line["id"], {"mood": "sad"})
+        self.assertEqual([x["id"] for x in self.studio.unspoken(shot)], [line["id"]])
+        self.studio.patch(line["id"], {"text": "I am naked."})  # a child's voice is never given words like these
+        with self.assertRaises(engine.Problem):
+            await self.studio.say(self.studio.queue("line", line["id"]), line["id"])
 
 
 if __name__ == "__main__":

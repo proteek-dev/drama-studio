@@ -162,6 +162,11 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
         panel.beginSheetModal(for: window) { completionHandler($0 == .OK ? panel.urls : nil) }
     }
 
+    /// The studio's own page may use the microphone, for voice commands. macOS itself asks the person first.
+    func webView(_ w: WKWebView, requestMediaCapturePermissionFor o: WKSecurityOrigin, initiatedByFrame f: WKFrameInfo, type: WKMediaCaptureType, decisionHandler: @escaping (WKPermissionDecision) -> Void) {
+        decisionHandler(type == .microphone && o.host == address?.host && o.port == address?.port ? .grant : .deny)
+    }
+
     /// The page's own Quit button has stopped the studio: the window goes too.
     func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage) {
         if m.body as? String == "quit" {

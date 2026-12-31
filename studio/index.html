@@ -25,7 +25,8 @@ input,textarea,select{font:inherit;width:100%;min-height:44px;padding:9px 11px;b
 input:hover,textarea:hover,select:hover{border-color:var(--dim)}textarea{field-sizing:content;min-height:76px;resize:vertical}
 input[type=file]{position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0}
 .file:focus-within{outline:3px solid var(--line);outline-offset:2px}
-label.f{display:grid;gap:4px;align-content:start}label.f>span,.lab{font-size:14px;font-weight:700}
+.f{display:grid;gap:4px;align-content:start}.f>span,.fl>label,.lab{font-size:14px;font-weight:700}.fl{display:flex;justify-content:space-between;align-items:end;gap:8px;min-height:21px}
+button.mic{width:32px;min-height:32px;margin:-6px 0;padding:0;border:0;background:none;color:var(--dim);border-radius:99px;flex:none}button.mic:hover{background:var(--soft);color:var(--ink)}button.mic svg{width:16px;height:16px}.named{display:flex;align-items:center;gap:8px}.named button.mic{width:44px;min-height:44px;margin:0}.named button.mic svg{width:20px;height:20px}
 small,.dim{font-size:14px;color:var(--dim)}
 input.name{font-family:var(--display);font-size:clamp(26px,3.6vw,40px);line-height:1.1;border-color:transparent;padding:4px 0;min-height:56px;background:none;border-radius:0}
 input.name:hover,input.name:focus{border-bottom-color:var(--rule)}input.name:focus{outline:none;border-bottom-color:var(--line)}
@@ -34,10 +35,11 @@ nav{background:var(--side);color:#fff;display:flex;flex-direction:column;padding
 nav .brand{font-family:var(--display);font-size:21px;padding:4px 10px 16px}
 nav a,nav button{min-height:44px;color:#fff;text-decoration:none;display:flex;align-items:center;justify-content:flex-start;gap:8px;padding:6px 10px;border-radius:4px;border:0;background:none;font-weight:500;overflow-wrap:anywhere;flex:none;text-align:left}
 nav a:hover,nav button:hover{background:#2b2b34}nav a[aria-current]{background:#fff;color:#14141a;font-weight:700}
+nav button.say{background:#fff;color:#14141a;font-weight:700;margin-bottom:10px;justify-content:center}nav button.say:hover{background:#dcdce2}nav .say svg{width:18px;height:18px;flex:none}nav .say kbd{font:inherit;font-size:13px;font-weight:500;color:#5c5c66}
 nav .sub{padding-left:24px}nav .count{margin-left:auto;background:var(--live);color:#fff;border-radius:99px;padding:0 9px;font-size:14px;font-weight:700}
 nav .head{font-size:14px;color:#a9a9b4;padding:16px 10px 4px}
 nav .nr{display:flex;align-items:center;gap:2px;flex:none}nav .nr a{flex:1 1 0}nav .ic{width:34px;padding:0;justify-content:center;font-size:12px;font-variant-numeric:tabular-nums}.ic svg,.go svg,.row button svg{width:16px;height:16px;flex:none}nav .ic svg{width:18px;height:18px}
-.head2{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center}.head2 .name{flex:1 1 340px;width:auto}
+.head2{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center}.head2 .named{flex:1 1 340px}
 #film{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:clamp(14px,2vw,28px);border:0;background:#14141a;color:#fff;color-scheme:dark}#film[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:16px}#film::backdrop{background:#14141a}
 #film header{display:flex;justify-content:space-between;align-items:start;gap:12px 24px;flex-wrap:wrap}#film h2{font-size:clamp(22px,2.6vw,30px)}#film header p{color:#b9b9c4}#film button{background:none;border-color:#fff;color:#fff}#film button:hover{background:#2b2b34}#film :focus-visible{outline-color:#6bb0f7}#film a{color:#fff}
 #film .screen{display:grid;place-items:center;min-height:0}#film video{width:100%;height:100%;min-height:0;object-fit:contain;background:#000}#film .wait{width:min(420px,100%);display:grid;gap:12px;font-weight:700}#film .wait .bar{height:10px}#film .wait .bar i{transition:width .2s}
@@ -100,6 +102,9 @@ nav .foot{margin-top:auto;position:sticky;bottom:-14px;background:var(--side);pa
 .crumb{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:15px;align-items:center}.crumb a{color:var(--dim)}
 table{border-collapse:collapse;font-size:14px;width:100%;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:5px 10px 5px 0;border-top:1px solid var(--rule)}summary{cursor:pointer;min-height:32px;font-size:14px;color:var(--dim)}
 #toast{position:fixed;right:20px;bottom:20px;left:20px;margin-left:auto;width:fit-content;max-width:520px;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:4px;display:flex;gap:14px;align-items:center;z-index:5}#toast button{background:none;color:inherit;border-color:currentColor;flex:none}#toast[hidden]{display:none}
+#talk{position:fixed;z-index:7;left:50%;bottom:24px;translate:-50% 0;width:min(560px,calc(100vw - 32px));max-height:calc(100dvh - 48px);overflow-y:auto;background:var(--bg);color:var(--ink);border:4px solid var(--ink);border-radius:6px;box-shadow:0 10px 40px #0006;padding:18px 20px;display:grid;gap:12px}#talk h2{font-size:20px}#talk .meter{display:flex;gap:4px;height:34px;align-items:center}#talk .meter i{flex:1;height:100%;background:var(--live);border-radius:3px;transform:scaleY(.08);transition:transform .08s}
+#talk .said{font-size:18px;font-weight:500;overflow-wrap:anywhere}#talk form{display:flex;gap:8px}#talk form input{flex:1}#talk .lang{width:auto;min-height:36px;padding:4px 8px;font-size:14px}#talk .chips button{min-height:36px;padding:4px 12px;font-size:14px}#talk .did li{display:flex;gap:8px;align-items:baseline}#talk .did svg{width:14px;height:14px;flex:none;color:var(--good)}
+.tell{background:var(--wash);border-radius:4px;padding:12px 14px;display:grid;gap:8px}.tell q{font-style:italic}.tell .row small{flex:1 1 180px}button svg.m{width:18px;height:18px;flex:none}
 #more{position:fixed;z-index:6;display:grid;min-width:190px;padding:5px;background:var(--bg);color:var(--ink);border:2px solid var(--ink);border-radius:4px;box-shadow:0 6px 20px #0005}#more button{border:0;background:none;justify-content:flex-start;font-weight:500;gap:10px;padding:8px 12px}#more button:hover:not(:disabled){background:var(--soft)}#more svg{width:18px;height:18px;flex:none}
 .drop.less{min-height:84px;padding:12px}.chosen{display:flex;flex-wrap:wrap;gap:12px}.chosen li{position:relative;width:104px;display:grid;gap:4px}.chosen img{width:104px;height:128px;object-fit:cover;border:3px solid var(--ink);background:var(--soft)}.chosen span{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chosen button{position:absolute;top:-8px;right:-8px;width:32px;min-height:32px;padding:0;border-radius:99px}.chosen button svg{width:12px;height:12px}
 #gate{min-height:100%;display:grid;place-items:center;padding:24px 16px;background-color:var(--soft);background-image:radial-gradient(circle,var(--rule) 1.4px,transparent 1.6px);background-size:9px 9px}
@@ -118,11 +123,12 @@ nav{flex-direction:row;overflow-x:auto;padding:8px;position:sticky;top:0;z-index
 <dialog id="film" aria-labelledby="filmName"></dialog>
 <div id="more" role="menu" hidden></div>
 <div id="toast" role="status" hidden></div>
+<div id="talk" role="dialog" aria-label="Voice command" hidden></div>
 <script type="module">
 {
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-const S = { items: new Map(), jobs: new Map(), sys: [], apps: [], comfy: {}, paused: false, preview: null, films: {}, root: '', os: { kind: 'computer', files: 'the folder' }, pre: null };
+const S = { items: new Map(), jobs: new Map(), sys: [], apps: [], comfy: {}, paused: false, preview: null, films: {}, root: '', os: { kind: 'computer', files: 'the folder' }, choices: { gender: [], age: [], sound: [], role: [], mood: [], says: {} }, pre: null };
 let link = null, seq = 0;
 const waits = new Map(), pending = new Map(), inflight = new Map();
 
@@ -140,7 +146,7 @@ function receive(text) {
   if (m.id) { const w = waits.get(m.id); waits.delete(m.id); return m.error ? w?.no(new Error(m.error)) : w?.ok(m.result); }
   const d = m.data;
   if (m.event === 'item') put(d);
-  else if (m.event === 'job') { const was = S.jobs.get(d.id)?.state; S.jobs.set(d.id, d); if (d.kind === 'read' && was === 'running') told(d); }
+  else if (m.event === 'job') { const was = S.jobs.get(d.id)?.state; S.jobs.set(d.id, d); if (['read', 'tell'].includes(d.kind) && was === 'running') told(d); }
   else if (m.event === 'sys') { S.sys.push(d); if (S.sys.length > 300) S.sys.shift(); }
   else if (m.event === 'preview') { S.preview = d; strip(d); }
   else if (m.event === 'film') { if (d.of) S.films[d.id] = d; else delete S.films[d.id]; filmWait(); }
@@ -152,7 +158,7 @@ async function load() {
   try {
     const s = await call('state');
     S.items = new Map(); s.items.forEach(put); S.jobs = new Map(s.jobs.map(j => [j.id, j]));
-    Object.assign(S, { sys: s.sys, apps: s.apps, comfy: s.comfy, paused: s.paused, preview: s.preview, films: s.films || {}, root: s.root, os: s.os });
+    Object.assign(S, { sys: s.sys, apps: s.apps, comfy: s.comfy, paused: s.paused, preview: s.preview, films: s.films || {}, root: s.root, os: s.os, choices: s.choices });
     if (s.preview) strip(s.preview);
     $('#gate').hidden = true; $('#app').hidden = false; tries = 0; render(); flush();
   } catch (e) { gate(e.message, [['Try again', connect]]); }
@@ -259,7 +265,7 @@ function progress(j) {
 const ICON = { done: 'M2 8l4 4 8-9', failed: 'M3 3l10 10M13 3L3 13', live: 'M4 2l9 6-9 6z', queued: 'M8 2v6l4 3', ready: 'M3 13l1-4 7-7 3 3-7 7z', blank: 'M3 8h10', ok: 'M2 8l4 4 8-9', warning: 'M8 2v7M8 12v2', crit: 'M3 3l10 10M13 3L3 13' };
 const st = (k, t) => `<span class="st ${k}"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="${ICON[k]}"/></svg>${esc(t)}</span>`;
 function status(s) {
-  const mine = jobs().filter(j => j.target === s.id), run = mine.find(j => j.state === 'running'), d = s.data;
+  const mine = jobs().filter(j => j.target === s.id && j.kind !== 'tell'), run = mine.find(j => j.state === 'running'), d = s.data;
   if (run) return { k: 'live', t: `${{ sharpen: 'Sharpening', panel: 'Drawing the panel' }[run.kind] || 'Rendering'}, ${Math.round(progress(run).p * 100)}%`, job: run };
   if (mine.some(j => j.state === 'queued' && j.kind !== 'panel')) return { k: 'queued', t: 'Queued' };
   if (mine.some(j => j.state === 'queued')) return { k: 'ready', t: 'Panel is next' };
@@ -272,9 +278,16 @@ const picked = s => s.data.clips?.find(c => c.id === s.data.pick) || s.data.clip
 const nameOf = s => s.data.name || `Shot ${list('shot', s.parent).findIndex(x => x.id === s.id) + 1}`;
 
 // ---- pieces ----
-const field = (it, f, label, o = {}) => { const a = `id="${it.id}-${f}" data-id="${it.id}" data-f="${f}" placeholder="${esc(o.ph)}"`; return `<label class="f ${o.c || ''}"><span>${label}</span>${o.area ? `<textarea ${a}>${esc(it.data[f])}</textarea>` : `<input ${a} value="${esc(it.data[f])}" autocomplete="off"${o.x || ''}>`}</label>`; };
-const nameField = (it, ph) => `<input class="name" id="${it.id}-name" data-id="${it.id}" data-f="name" value="${esc(it.data.name)}" placeholder="${ph}" aria-label="${ph}" autocomplete="off">`;
+const MIC = '<svg class="m" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="5.5" y="1.5" width="5" height="8" rx="2.5"/><path d="M3 7.5a5 5 0 0 0 10 0M8 12.5v2"/></svg>';
+const mic = (id, f, label) => `<button type="button" class="mic" data-do="dictate" data-id="${id}" data-f="${f}" aria-label="Speak: ${label}" title="Speak instead of typing">${MIC}</button>`;
+const field = (it, f, label, o = {}) => { const a = `id="${it.id}-${f}" data-id="${it.id}" data-f="${f}" placeholder="${esc(o.ph)}"`; return `<div class="f ${o.c || ''}"><div class="fl"><label for="${it.id}-${f}">${label}</label>${o.x ? '' : mic(it.id, f, label)}</div>${o.area ? `<textarea ${a}>${esc(it.data[f])}</textarea>` : `<input ${a} value="${esc(it.data[f])}" autocomplete="off"${o.x || ''}>`}</div>`; };
+const nameField = (it, ph) => `<div class="named"><input class="name" id="${it.id}-name" data-id="${it.id}" data-f="name" value="${esc(it.data.name)}" placeholder="${ph}" aria-label="${ph}" autocomplete="off">${mic(it.id, 'name', ph)}</div>`;
 const choose = (it, f, label, opts, def) => { const v = it.data[f] ?? def; return `<label class="f"><span>${label}</span><select id="${it.id}-${f}" data-id="${it.id}" data-f="${f}">${opts.map(([k, t]) => `<option value="${esc(k)}"${String(k) === String(v) ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`; };
+// a dropdown with groups. first: [value, text] before the groups; last: after them
+const option = (v, [k, t]) => `<option value="${esc(k)}"${String(k) === String(v) ? ' selected' : ''}>${esc(t)}</option>`;
+const pickOne = (it, f, label, groups, first, last = '', v = it.data[f] || '') => `<label class="f"><span>${label}</span><select id="${it.id}-${f}" data-id="${it.id}" data-f="${f}">${first ? option(v, first) : ''}${groups.map(([name, items]) => `<optgroup label="${esc(name)}">${items.map(o => option(v, o)).join('')}</optgroup>`).join('')}${last ? option(v, last) : ''}</select></label>`;
+const moodOf = m => { m = (m || '').trim(); return S.choices.mood.some(([, all]) => all.some(([k]) => k === m.toLowerCase())) ? m.toLowerCase() : m && '*'; };  // '*': in someone's own words
+const own = new Set();  // lines whose mood is being written by hand
 const upload = (id, kind, text, cls = 'btn', extra = '') => `<label class="file ${cls}">${text}<input type="file" id="${id}-${kind}" data-up="${kind}" data-id="${id}" ${extra}></label>`;
 const remove = (id, t) => `<button class="quiet" data-do="remove" data-id="${id}">${t}</button>`;
 const mover = id => `<button class="quiet" data-do="move" data-id="${id}" data-by="-1" aria-label="Move earlier">↑</button><button class="quiet" data-do="move" data-id="${id}" data-by="1" aria-label="Move later">↓</button>`;
@@ -308,12 +321,13 @@ function card(s) {
 }
 const tally = j => ['title', 'episode', 'shot', 'character', 'voice', 'line'].filter(k => j.count?.[k]).map(k => plural(j.count[k], k === 'line' ? 'voice line' : k)).join(', ') || 'nothing new';
 function told(j) {
+  if (j.kind === 'tell') { const at = `#${get(j.target)?.kind}-${j.target}`, n = j.count?.shot; return j.state === 'done' ? toast(n ? `${plural(n, 'shot')} added from what you said.` : `“${j.label}” is planned from what you said.`, ...(location.hash === at ? ['Undo', () => doing.unread({ id: j.id })] : ['Open it', () => go(at)])) : j.state === 'failed' && toast(j.error); }
   if (j.state === 'done') toast(`“${j.label}” is ready: ${tally(j)}.${j.skipped ? ` ${plural(j.skipped, 'panel')} did not fit. Upload the rest as a separate picture.` : ''}`, 'Open it', () => go(j.open));
   else if (j.state === 'failed') toast(j.error);
 }
 function jobLine(j) {
-  const it = get(j.target), read = j.kind === 'read', href = read ? (it && !j.undone && j.open) || '' : j.kind === 'sample' ? '#voices' : it ? `#shot-${j.kind === 'line' ? it.parent : it.id}` : '';
-  const what = { clip: 'Render', sharpen: 'Sharpen', sample: 'Voice sample', line: 'Voice line', panel: 'Panel', read: j.count ? `${j.undone ? 'Taken back' : 'Planned from your pictures'}: ${tally(j)}` : 'Reading and planning' }[j.kind];
+  const it = get(j.target), tell = j.kind === 'tell', read = j.kind === 'read' || tell, href = tell ? (it ? `#${it.kind}-${it.id}` : '') : read ? (it && !j.undone && j.open) || '' : j.kind === 'sample' ? '#voices' : it ? `#shot-${j.kind === 'line' ? it.parent : it.id}` : '';
+  const what = { clip: 'Render', sharpen: 'Sharpen', sample: 'Voice sample', line: 'Voice line', panel: 'Panel', tell: j.undone ? 'Taken back' : j.made ? `Planned from what you said${j.count?.shot || j.count?.line ? `: ${tally(j)}` : ''}` : 'Planning from what you said', read: j.count ? `${j.undone ? 'Taken back' : 'Planned from your pictures'}: ${tally(j)}` : 'Reading and planning' }[j.kind];
   const pic = (j.state !== 'cancelled' || !read) && j.poster || (it?.kind === 'shot' && it.data.thumb), title = href ? `<a href="${href}">${esc(j.label)}</a>` : esc(j.label);
   const tail = j.state === 'queued' ? `<button class="quiet" data-do="first" data-id="${j.id}">Do next</button><button class="quiet" data-do="cancel" data-id="${j.id}">Remove</button>` : j.state === 'failed' && (it || read) ? `<button data-do="again" data-id="${j.id}">Try again</button>` : read && j.made && (it || j.undone) ? `<button class="quiet" data-do="unread" data-id="${j.id}">${j.undone ? 'Put it back' : 'Undo'}</button>` : '';
   const state = j.state === 'done' ? st('done', `${span(j.took)}`) : j.state === 'failed' ? st('failed', 'Failed') : j.state === 'cancelled' ? st('blank', 'Stopped') : '';
@@ -329,7 +343,7 @@ const views = {
     const j = running(), next = waiting(), past = jobs().filter(x => x.finished).sort((a, b) => b.finished - a.finished).slice(0, 12), m = S.sys.at(-1), titles = list('title');
     let stage;
     if (j) {
-      const g = progress(j), it = get(j.target), sound = j.kind === 'line' || j.kind === 'sample';
+      const g = progress(j), it = get(j.target), sound = ['line', 'sample', 'tell'].includes(j.kind);
       const clip = it?.data.clips?.find(c => c.id === j.clip), pic = clip?.poster || it?.data.thumb || j.poster;
       stage = `<section class="stage"><div>${sound ? '' : `<div class="frame" style="aspect-ratio:${j.w}/${j.h}">${(['clip', 'panel'].includes(j.kind) && liveOr(it, j)) || (pic ? `<img alt="" ${from(pic)}>` : '<div class="ph"></div>')}</div>`}
         <div class="info"><p>${esc(j.where)}${j.kind === 'panel' ? ': drawing the panel' : j.kind === 'sharpen' ? ': sharpening' : ''}</p><h1>${esc(j.label)}</h1><p>${esc(j.stage)}${j.steps > 1 && j.stage === 'Drawing the frames' ? `, step ${j.step} of ${j.steps}` : ''}</p>
@@ -374,8 +388,8 @@ const views = {
     const shots = list('shot', e.id), t = get(e.parent), todo = shots.filter(s => ['ready', 'failed'].includes(status(s).k) && !s.data.clips?.length), cost = todo.reduce((a, s) => a + costOf(s), 0);
     return `<div class="pad"><div class="crumb"><a href="#title-${t?.id}">${esc(t?.data.name || 'Untitled')}</a></div><div class="head2">${nameField(e, 'Name this episode')}${filmBtns(e, 'Play episode')}</div>${field(e, 'synopsis', 'What happens?', { area: 1, ph: 'The beats of this episode' })}
       <div class="row between"><p>${shots.length ? `<b>${plural(shots.length, 'shot')}</b>, ${secs(shots.reduce((a, s) => a + (picked(s)?.frames || framesOf(s)), 0))} s in all, ${shots.filter(s => s.data.clips?.length).length} rendered` : ''}</p>
-      <div class="row">${upload(e.id, 'panels', 'Add panels', 'btn', 'accept="image/*" multiple')}<button data-do="add" data-kind="shot" data-parent="${e.id}">Add a blank shot</button>${todo.length ? `<button class="go" data-do="all" data-id="${e.id}">Render ${plural(todo.length, 'shot')}, about ${span(cost)}</button>` : ''}</div></div>
-      ${shots.length ? `<div class="board" data-drop="panels" data-id="${e.id}">${shots.map(card).join('')}</div>` : `<div data-drop="panels" data-id="${e.id}">${upload(e.id, 'first', 'Drop manga panels here, or choose files<small>Each picture becomes a shot, in file name order</small>', 'drop', 'accept="image/*" multiple')}</div>`}</div>`;
+      <div class="row">${upload(e.id, 'panels', 'Add panels', 'btn', 'accept="image/*" multiple')}<button data-do="add" data-kind="shot" data-parent="${e.id}">Add a blank shot</button><button data-do="explain" data-id="${e.id}">${MIC}Explain the next shots</button>${todo.length ? `<button class="go" data-do="all" data-id="${e.id}">Render ${plural(todo.length, 'shot')}, about ${span(cost)}</button>` : ''}</div></div>
+      ${tellBox(e)}${shots.length ? `<div class="board" data-drop="panels" data-id="${e.id}">${shots.map(card).join('')}</div>` : `<div data-drop="panels" data-id="${e.id}">${upload(e.id, 'first', 'Drop manga panels here, or choose files<small>Each picture becomes a shot, in file name order</small>', 'drop', 'accept="image/*" multiple')}</div>`}</div>`;
   },
   shot(s) {
     const d = s.data, e = get(s.parent), t = get(e?.parent), sib = list('shot', s.parent), i = sib.findIndex(x => x.id === s.id), q = status(s), c = picked(s), cast = list('character', t?.id), lines = list('line', s.id), frames = framesOf(s), lips = lipsOf(s, c), busy = q.k === 'live' || q.k === 'queued', drawing = jobs().some(j => j.target === s.id && j.kind === 'panel' && j.state === 'queued');
@@ -389,7 +403,7 @@ const views = {
         <div class="row">${c.sharp ? '' : `<button data-do="sharpen" data-id="${s.id}" data-clip="${c.id}"${busy ? ' disabled' : ''}>Sharpen to ${c.w * 2}×${c.h * 2}, about ${span(usual('sharpen', c.frames, c.mp))}</button>`}<button class="quiet" data-do="reveal" data-path="${esc(c.file)}">Show in ${S.os.files}</button></div>${lips === 'old' ? '<p class="note">This take was drawn without its voice, so the lips don\'t follow the words. Render another take to match them.</p>' : lips === 'changed' ? '<p class="note">The lines have changed since this take was drawn. Render another take to match the lips.</p>' : ''}` : ''}
         ${big ? `<div class="row">${d.thumb && (c || live) ? `<img alt="The panel" style="height:88px;border:3px solid var(--ink)" ${from(d.thumb)}>` : ''}${t?.data.colour === 'full' && d.coloured?.of === d.image && d.image ? `<img alt="The panel in colour" style="height:88px;border:3px solid var(--ink)" ${from(d.coloured.thumb)}><button data-do="recolour" data-id="${s.id}">Colour it differently</button>` : ''}<span data-drop="panel" data-id="${s.id}">${upload(s.id, 'panel', d.image ? 'Replace the panel' : 'Add a panel', 'btn', 'accept="image/*"')}</span></div>` : ''}
         <details id="draw-${s.id}"${d.image || d.clips?.length ? '' : ' open'}><summary>${d.image ? 'Draw the panel again from words' : 'No picture? Have the panel drawn'}</summary><div class="sec">${field(s, 'draw', 'What the panel shows', { area: 1, ph: 'Close-up of a girl in a rain-soaked blazer, looking back over her shoulder, night street behind her' })}<small>One moment, like a photo: who, where, and how close. It is drawn in black and white ink.</small><div class="row"><button data-do="draw" data-id="${s.id}"${busy || drawing || !d.draw?.trim() ? ' disabled' : ''}>${drawing ? 'Waiting to be drawn' : `Draw this panel, about ${span(usual('panel', 5, .4))}`}</button></div></div></details></div>
-      <div class="sec">${nameField(s, 'Name this shot')}${field(s, 'prompt', 'What happens in this shot?', { area: 1, ph: 'She turns to the window as rain starts, hair moving in the draught' })}<small>Say who moves, how, and what it leads to. For a cut to a new angle, start a new line.</small>
+      <div class="sec">${nameField(s, 'Name this shot')}<div class="tell"><div class="row"><button class="go" data-do="explain" data-id="${s.id}">${MIC}Explain this shot</button><small>Say who moves, what happens, how the camera moves and what they say. The app fills in the shot for you.</small></div>${tellState(s)}</div>${field(s, 'prompt', 'What happens in this shot?', { area: 1, ph: 'She turns to the window as rain starts, hair moving in the draught' })}<small>Say who moves, how, and what it leads to. For a cut to a new angle, start a new line.</small>
         ${cast.length ? `<div><span class="lab">Who is in it?</span><div class="chips">${cast.map(k => `<button data-do="cast" data-id="${s.id}" data-who="${k.id}" aria-pressed="${!!d.characters?.includes(k.id)}">${esc(k.data.name || 'Unnamed')}</button>`).join('')}</div><small>Their looks are added to the prompt.</small></div>` : ''}
         <div class="grid">${field(s, 'camera', 'Camera', { ph: 'Slow push in' })}${field(s, 'sound', 'Sound', { ph: 'Rain, distant train' })}</div>${t?.data.colour === 'full' ? field(s, 'light', 'Light and sky', { ph: 'Deep blue night, glowing windows' }) : ''}
         <div class="grid">${choose(s, 'motion', 'Movement', [['calm', 'Calm'], ['lively', 'Lively'], ['action', 'Action, for fights']], 'lively')}${choose(s, 'frames', 'Length', LENGTHS.map(f => [f, `${secs(f)} seconds`]), 73)}${choose(s, 'size', 'Size', [['draft', 'Draft, fastest'], ['standard', 'Standard'], ['large', 'Large, slowest']], 'standard')}${field(s, 'seed', 'Seed', { ph: 'New each time', x: ' inputmode="numeric"' })}</div>
@@ -421,11 +435,11 @@ const views = {
       <h2 id="about-how">Make your first episode</h2><ol class="how">
         ${step('Start from a picture, the quick way', 'On the Rendering screen, drop a manga panel, a page or a character sheet, then press Start. The app plans the title, episode, shots, characters, voices and lines by itself. Check them, change what you like, and render. To plan by hand, follow the steps below instead.', '<a class="btn" href="#studio">Add a picture</a>')}
         ${step('Create a title', 'A title is one drama. It holds its episodes and characters. Press + Add title in the sidebar and type its name.', '<button data-do="add" data-kind="title">Add a title</button>')}
-        ${step('Give your characters voices', 'In Voices, write a sample line and press Make a voice. Not right? Press it again for a different one. You can also copy a voice from a recording.', '<a class="btn" href="#voices">Open Voices</a>')}
+        ${step('Give your characters voices', 'In Voices, choose female or male, an age, a kind of character and a sound, then press Make a voice. Not right? Press it again for a different one. You can also copy a voice from a recording.', '<a class="btn" href="#voices">Open Voices</a>')}
         ${step('Add the characters', 'Open Characters under your title. Write each look once, such as “short silver hair, school blazer”, and pick a voice. The look is added to every shot they are in.')}
         ${step('Add an episode and its panels', 'Open the title, press Add episode, then drop your panel pictures on it. Each picture becomes a shot, in file name order. To have a full manga page cut into panels, add it on the Rendering screen instead. No artwork? Add a blank shot and have its panel drawn from your words.')}
-        ${step('Describe each shot', 'Open a shot and write what moves: “she turns to the window as rain starts”. The panel already shows the scene, so describe the action: who moves, how, and what it leads to. Start a new line for each cut to a new angle. Then choose who is in it, the movement, the camera and the sound.')}
-        ${step('Add the dialogue', 'Press Add line in a shot, choose who speaks, add a mood such as “whispering”, and write the words. Press Speak it to hear it, or go straight to rendering: the voice is made first, and the lips are drawn to it.')}
+        ${step('Describe each shot', 'Open a shot, press Explain this shot and say what happens: the app fills in the rest. Or write what moves yourself: “she turns to the window as rain starts”. The panel already shows the scene, so describe the action: who moves, how, and what it leads to. Start a new line for each cut to a new angle. Then choose who is in it, the movement, the camera and the sound.')}
+        ${step('Add the dialogue', 'Press Add line in a shot, choose who speaks and the mood, and write the words. Press Speak it to hear it, or go straight to rendering: the voice is made first, and the lips are drawn to it.')}
         ${step('Render', 'Press Render this shot, or render everything that is ready from the episode. Try Draft size first to check the movement. Watch it on the Rendering screen.')}
         ${step('Choose the best take', 'Rendering again adds another take and keeps the old ones. Click a take to make it the one you use, then sharpen it to double its width and height.')}
         ${step('Play it together', 'Press the play button beside the episode or the title in the sidebar. The shots play in order with their voices. To save the video to your Downloads folder, press the … button next to it, then Download.')}
@@ -433,10 +447,11 @@ const views = {
       <h2 id="about-guide">Every feature</h2><div class="guide">
         ${part('Rendering', [['The shot in progress', 'A moving preview, the current step and the time left. The preview is small and stays blurry until the end. Use it to check movement and layout; the finished clip is sharp.'], ['GPU and memory', 'The last 10 minutes, updated every two seconds. Point at a chart to read any moment, or open Readings by minute for a table. Memory shows as fine, tight or critically low.'], ['Up next', 'Renders, sharpening and voices run one at a time. Do next moves a job to the front, Remove takes it out. Pause queue lets the current job finish and starts nothing new.'], ['Finished', 'The last 12 jobs and how long each took. If one failed, the reason is shown with Try again.'], ["What's using memory", 'The apps holding the most memory, so you know what to close before a big render.'], ['ComfyUI', 'The program that runs the video models. It starts by itself when a render needs it. Stop it when you are done to free its memory.']])}
         ${part('Start from a picture', [['What it does', 'Reads a manga panel, a page, a character sheet or any other picture, and plans from it. Every panel of a page becomes its own shot, with the action, camera, sound and the words in the speech bubbles. Nothing renders until you ask.'], ['Start', 'Pictures you add wait here first, so you can take one out or add more. The app reads them when you press Start.'], ['Characters and voices', 'People the app has not met get a look, a picture and a voice of their own. If it recognises someone you already have, it uses that character and adds nothing twice.'], ['Character sheets', 'Add the people on them, then plan a short opening that introduces them. The panels for those shots are drawn from words when you render, so they follow the description, not the exact drawing.'], ['Add it to', 'By default the plan goes to the title whose characters are in the picture, as a new episode, or else into a new title. Choose a title yourself if you prefer.'], ['Several pictures', 'Up to 10 at once, read in file name order. Put a character sheet first if you have one, so everyone gets the right name.'], ['Check it', 'The reader is a small model and can be wrong: who is speaking, a name, or a word in a bubble. Everything it plans can be edited. Undo, under Finished, takes the whole plan back.']])}
+        ${part('Voice commands', [['Speak', `Press Speak in the sidebar, or ${S.os.kind === 'Mac' ? '⌘K' : 'Ctrl+K'}, on any screen and say what you want: “open shot 3”, “make line one angry”, “render this episode”, “make a voice for an old wizard”. It stops listening when you stop talking. You can type the command instead.`], ['Explain this shot', 'In a shot, say who is there, what they do, how the camera moves, the light, the sounds and what anyone says. The app fills in every field and adds the lines with their moods. Say more later to change it.'], ['Explain the next shots', 'In an episode, tell several shots in a row, with words like “then” and “next”. Each becomes a shot of its own.'], ['The small microphones', 'Beside every text box. What you say is written down there.'], ['Undo', 'Takes back what a command added or changed. The app asks before it removes anything.'], ['Languages', 'Commands are understood in English. For explaining and dictating, choose your language in the panel that listens. Dictating works well in all of them. An explained shot keeps the most detail in English.'], ['Private', 'What you say is understood on this computer. The sound is not kept.']])}
         ${part('Titles and episodes', [['Title', 'Its name, what it is about, and the picture shape, used when you play or download and for shots that have no panel. The story text is for your own planning and does not affect renders.'], ['Colour', 'As drawn keeps your panels as they are. Full colour turns each black and white panel into a colour anime frame before its next render, which adds about 3 minutes the first time. Write each character’s colours once in Characters, and they are asked for in every shot that character is in. Each shot has its own Light and sky. Colour it differently, in a shot, tries again.'], ['Episodes', 'Each has a name, what happens, and a bar for how many shots are rendered. The arrows change the order.'], ['Play', 'The play buttons in the sidebar join the shots into one video, in story order: one episode, or the whole title. Takes drawn around their voice line play with their own sound, so voice and lips stay together. For older takes the voice is laid on top, and the player offers to render them again so the lips match. Shots you have not rendered yet show their panel. Click a shot under the video to jump to it. It works while something is rendering.'], ['The … button', 'Beside every title and episode in the sidebar. It holds Download and Remove.'], ['Download', 'Saves the same video to your Downloads folder as an MP4, up to 1280 pixels wide or tall. It never replaces an earlier download.'], ['Shot board', 'Every shot at a glance. Blue dashes mean planned, solid blue means queued, pink means rendering now, black means done and red means it failed.'], ['Add panels, Add a blank shot', 'Bring in several pictures at once, or start a shot from words alone. Words alone tend to look like a photo, so add “black and white manga style” if you want ink.']])}
         ${part('Characters', [['Look', 'Added to the prompt of every shot the character is in. Match it to the drawing: if the look says blazer and the panel shows a robe, the clothes will change.'], ['Voice', 'Used for all their lines.'], ['Picture and notes', 'For your own reference. They are not sent to the model.']])}
-        ${part('Voices', [['Make a voice', 'Speaks your sample line in a new voice. Directions go in square brackets, such as [calm] or [low male voice].'], ['Use a recording', 'Copies the voice in a WAV, MP3 or M4A file. Then type the exact words spoken in it. Only use your own voice, or one you have permission to copy.']])}
-        ${part('Shots', [['Panel', 'The first frame of the clip. The video takes its shape from the panel, so nothing is stretched. Without a picture, describe one and the app draws it in black and white ink.'], ['What happens, Camera, Sound', 'Together these tell the model what to do. Every clip comes with its own sound, and Sound guides it.'], ['Movement', 'Calm is for quiet moments, Lively for talking and everyday action. Action is for fights: big changes of pose, speed lines, impact flashes and a fast camera. It works best at 3 seconds or longer.'], ['Cuts', 'Each line you write in What happens becomes its own camera angle, spread over the shot. A cut near a voice line moves to just before it, so the picture is on whoever speaks. Two or three lines suit a 5 second fight.'], ['Length and size', 'From 0.9 to 5.2 seconds. If the voice needs longer, the shot grows to fit it, up to 8.7 seconds. Very short shots tend to look stiff. Draft is the smallest and fastest, Large the slowest.'], ['Seed', 'Leave it empty for a different result each time. To repeat a take you liked, copy the seed shown under it.'], ['Takes', `Every version of the shot. Show in ${S.os.files} opens the folder with the video file.`], ['Sharpen', 'Redraws a finished take at twice the width and height with SeedVR2.'], ['Voice lines', 'Who speaks, the mood, and the words. Lines are spoken before the shot is drawn, and the mouth is drawn to them. If something happens before they speak, set a Pause before it, so the words start when the action is done. Choose Off screen for a narrator or a thought, so nobody in the picture moves their lips. If you change a line, render another take to match the lips again.']])}
+        ${part('Voices', [['Who is speaking', 'Female or male, the age, a kind of character such as hero, witch or robot, and the sound, such as deep or raspy. Leave any of them open. Anything else takes your own words, such as “speaks slowly”.'], ['Make a voice', 'Speaks the sample line in a new voice. Leave the line empty to use the one shown. It listens to the pitch and tries again when a voice doesn’t fit what you chose.'], ['Use a recording', 'Copies the voice in a WAV, MP3 or M4A file. Then type the exact words spoken in it. Only use your own voice, or one you have permission to copy.']])}
+        ${part('Shots', [['Panel', 'The first frame of the clip. The video takes its shape from the panel, so nothing is stretched. Without a picture, describe one and the app draws it in black and white ink.'], ['What happens, Camera, Sound', 'Together these tell the model what to do. Every clip comes with its own sound, and Sound guides it.'], ['Movement', 'Calm is for quiet moments, Lively for talking and everyday action. Action is for fights: big changes of pose, speed lines, impact flashes and a fast camera. It works best at 3 seconds or longer.'], ['Cuts', 'Each line you write in What happens becomes its own camera angle, spread over the shot. A cut near a voice line moves to just before it, so the picture is on whoever speaks. Two or three lines suit a 5 second fight.'], ['Length and size', 'From 0.9 to 5.2 seconds. If the voice needs longer, the shot grows to fit it, up to 8.7 seconds. Very short shots tend to look stiff. Draft is the smallest and fastest, Large the slowest.'], ['Seed', 'Leave it empty for a different result each time. To repeat a take you liked, copy the seed shown under it.'], ['Takes', `Every version of the shot. Show in ${S.os.files} opens the folder with the video file.`], ['Sharpen', 'Redraws a finished take at twice the width and height with SeedVR2.'], ['Voice lines', 'Who speaks, the mood, and the words. Choose the mood from the list, or In your own words at its end. Lines are spoken before the shot is drawn, and the mouth is drawn to them. If something happens before they speak, set a Pause before it, so the words start when the action is done. Choose Off screen for a narrator or a thought, so nobody in the picture moves their lips. If you change a line or its mood, render another take to match the lips again.']])}
         ${part('Saving and undo', [['Saving', 'Everything saves as you type.'], ['Remove and Undo', 'Removing a title or episode removes everything inside it and its waiting renders. Undo shows for about 9 seconds and brings it all back. Clips you already made stay in the Drama Studio folder.']])}
       </div>
       <h2 id="about-times">How long a render takes</h2><p class="dim">At Standard size, ${here ? `based on renders on this ${S.os.kind}` : 'measured on a Mac mini M6 with 24 GB. The times change to your own once you have rendered something'}. Colouring a panel adds about 3 minutes, once. It takes longer when memory is tight.</p>
@@ -450,27 +465,29 @@ const views = {
         <ul class="pre">${(S.pre || []).map(p => `<li>${st(p.ok ? 'ok' : 'crit', p.name)}<span class="dim">${esc(p.found)}</span></li>`).join('')}</ul>
         <div class="row"><button data-do="setup">Check and repair prerequisites</button><button data-do="icon">Add a Drama Studio icon</button><button data-do="quit">Quit Drama Studio</button></div></section>
       <h2 id="about-help">If something goes wrong</h2><div class="guide">
-        ${part('Fixes', [['The lips don\'t match the voice', 'That take was drawn before the line was spoken or changed. Render another take. It also helps if the face is clear in the panel and the speaker is chosen under Who is in it.'], ['The movement is stiff', 'Set Movement to Action, make the shot at least 3 seconds, and write strong verbs: lunges, spins, slams, leaps. Say what the camera does too.'], ['A render failed or ran out of memory', 'Close other apps, browser tabs first. Then try a shorter length or Draft size and press Try again.'], ['A voice line will not start', 'Give the character a voice in Characters. If that voice came from a recording, type its exact words.'], ['The queue is not moving', 'Check that it is not paused. Renders started in ComfyUI itself also run first.'], ['Something is missing or damaged', 'Press Check and repair prerequisites, just above. It checks every part and downloads only what is missing.'], ['The clip changed the drawing', 'Make each look match the panel, and use shorter, simpler action.'], ['The app stopped answering', 'It reconnects by itself. If it does not, close the window and start Drama Studio again. A render already running carries on.']])}
-      </div><p class="dim">Powered by MiniMax H3. Built with Fish Audio. Rendered by ComfyUI. Sharpened by SeedVR2. Pictures read by Qwen3.5.</p></div>`;
+        ${part('Fixes', [['The lips don\'t match the voice', 'That take was drawn before the line was spoken or changed. Render another take. It also helps if the face is clear in the panel and the speaker is chosen under Who is in it.'], ['The movement is stiff', 'Set Movement to Action, make the shot at least 3 seconds, and write strong verbs: lunges, spins, slams, leaps. Say what the camera does too.'], ['A render failed or ran out of memory', 'Close other apps, browser tabs first. Then try a shorter length or Draft size and press Try again.'], ['The app doesn’t hear you', S.os.kind === 'Mac' ? 'Allow it in System Settings, Privacy & Security, Microphone, then open Drama Studio again. Check the input in Sound settings too.' : 'Allow the microphone with the icon beside the address, or in Windows Settings, Privacy & security, Microphone. Check the input in Sound settings too.'], ['A voice line will not start', 'Give the character a voice in Characters. If that voice came from a recording, type its exact words.'], ['The queue is not moving', 'Check that it is not paused. Renders started in ComfyUI itself also run first.'], ['Something is missing or damaged', 'Press Check and repair prerequisites, just above. It checks every part and downloads only what is missing.'], ['The clip changed the drawing', 'Make each look match the panel, and use shorter, simpler action.'], ['The app stopped answering', 'It reconnects by itself. If it does not, close the window and start Drama Studio again. A render already running carries on.']])}
+      </div><p class="dim">Powered by MiniMax H3. Built with Fish Audio. Rendered by ComfyUI. Sharpened by SeedVR2. Pictures read by Qwen3.5. Speech understood by Whisper.</p></div>`;
   },
   voices() {
     const all = list('voice');
-    return `<div class="pad"><div class="row between"><h1>Voices</h1><button class="go" data-do="add" data-kind="voice">Add voice</button></div><p class="dim">Make a voice from a sample line, or copy one from a recording of yourself or someone who has agreed to it. Fish Audio's model is licensed for research and non-commercial use only.</p>
+    return `<div class="pad"><div class="row between"><h1>Voices</h1><button class="go" data-do="add" data-kind="voice">Add voice</button></div><p class="dim">Choose who is speaking and press Make a voice. Or copy a voice from a recording of yourself or someone who has agreed to it. Fish Audio's model is licensed for research and non-commercial use only.</p>
       ${all.length ? `<ul class="cards">${all.map(v => { const d = v.data, j = jobs().filter(x => x.target === v.id).sort((a, b) => a.pos - b.pos).pop(), busy = ['queued', 'running'].includes(j?.state), who = list('character').filter(c => c.data.voice === v.id).map(c => c.data.name || 'Unnamed');
-        return `<li id="vo-${v.id}">${field(v, 'name', 'Name')}${field(v, 'text', 'Sample line', { area: 1, ph: '[calm] I waited for you all winter.' })}<div class="row"><button data-do="sample" data-id="${v.id}"${busy || !d.text?.trim() ? ' disabled' : ''}>${busy ? (j.state === 'queued' ? 'Queued' : 'Making it…') : d.from === 'sample' ? 'Make a different voice' : 'Make a voice'}</button>${upload(v.id, 'recording', 'Use a recording', 'btn', 'accept="audio/*"')}${d.audio ? playBtn(d.audio) : ''}</div>
+        return `<li id="vo-${v.id}">${field(v, 'name', 'Name')}<div class="grid">${choose(v, 'gender', 'Female or male', [['', 'Any'], ...S.choices.gender], '')}${choose(v, 'age', 'Age', [['', 'Any'], ...S.choices.age], '')}${pickOne(v, 'role', 'Character', S.choices.role, ['', 'None in particular'])}${choose(v, 'sound', 'Sound', [['', 'Natural'], ...S.choices.sound], '')}</div>${field(v, 'extra', 'Anything else?', { ph: 'Speaks slowly, slight lisp' })}${field(v, 'text', 'Sample line', { area: 1, ph: S.choices.says[d.role] || S.choices.says[d.age] || S.choices.says[''] })}<div class="row"><button data-do="sample" data-id="${v.id}"${busy || !d.text?.trim() && !chosenVoice(d) ? ' disabled' : ''}>${busy ? (j.state === 'queued' ? 'Queued' : 'Making it…') : d.from === 'sample' ? 'Make a different voice' : 'Make a voice'}</button>${upload(v.id, 'recording', 'Use a recording', 'btn', 'accept="audio/*"')}${d.audio ? playBtn(d.audio) : ''}</div>${d.audio && d.from === 'sample' && d.made && !busy && ['text', ...PARTS].some(k => (d[k] || '') !== (d.made[k] || '')) ? '<small>You changed this since the voice was made. Press Make a different voice to hear it.</small>' : ''}
           ${d.audio ? field(v, 'transcript', 'Exact words in the recording', { area: 1, ph: 'Type every word that is spoken' }) : ''}${j?.state === 'failed' ? `<p class="err">${esc(j.error)}</p>` : ''}
           <p>${d.audio && d.transcript?.trim() ? st('ok', 'Ready to use') : d.audio ? st('warning', 'Type its exact words to use it') : st('blank', 'No sound yet')} <span class="dim">${who.length ? `Used by ${esc(who.join(', '))}` : ''}</span></p><div>${remove(v.id, 'Remove')}</div></li>`; }).join('')}</ul>` : '<p class="dim">No voices yet.</p>'}</div>`;
   },
 };
+const PARTS = ['gender', 'age', 'role', 'sound', 'extra'], chosenVoice = d => PARTS.some(k => d[k]?.trim());
 function line(l, cast) {
+  const mood = moodOf(l.data.mood), byHand = own.has(l.id) || mood === '*';
   const d = l.data, j = jobs().filter(x => x.target === l.id).sort((a, b) => a.pos - b.pos).pop(), busy = ['queued', 'running'].includes(j?.state);
-  return `<li id="ln-${l.id}"><div class="grid">${choose(l, 'character', 'Who', [['', 'Choose'], ...cast.map(c => [c.id, c.data.name || 'Unnamed'])], '')}${field(l, 'mood', 'Mood', { ph: 'whispering' })}${choose(l, 'off', 'Speaker', [['', 'Seen speaking'], ['1', 'Off screen, or thinking']], '')}${choose(l, 'wait', 'Pause before it', [['', 'None'], ...[.5, 1, 1.5, 2, 2.5, 3, 4].map(n => [n, `${n} second${n === 1 ? '' : 's'}`])], '')}</div>${field(l, 'text', 'Line', { area: 1 })}
-    <div class="row"><button data-do="speak" data-id="${l.id}"${busy || !d.text?.trim() ? ' disabled' : ''}>${busy ? (j.state === 'queued' ? 'Queued' : 'Speaking…') : d.audio ? 'Speak it again' : 'Speak it'}</button>${d.audio ? `${playBtn(d.audio)}<button class="quiet" data-do="reveal" data-path="${esc(d.audio)}">Show in ${S.os.files}</button>` : ''}${remove(l.id, 'Remove')}</div>${d.audio && d.spoken !== d.text ? '<small>The text has changed since this was spoken.</small>' : ''}${j?.state === 'failed' ? `<p class="err">${esc(j.error)}</p>` : ''}</li>`;
+  return `<li id="ln-${l.id}"><div class="grid">${choose(l, 'character', 'Who', [['', 'Choose'], ...cast.map(c => [c.id, c.data.name || 'Unnamed'])], '')}<div class="f">${pickOne(l, 'mood', 'Mood', S.choices.mood, ['', 'As it comes'], ['*', 'In your own words…'], byHand ? '*' : mood)}${byHand ? `<input id="${l.id}-own" data-id="${l.id}" data-f="mood" value="${esc(d.mood)}" placeholder="like someone hiding a secret" aria-label="The mood in your own words" autocomplete="off">` : ''}</div>${choose(l, 'off', 'Speaker', [['', 'Seen speaking'], ['1', 'Off screen, or thinking']], '')}${choose(l, 'wait', 'Pause before it', [['', 'None'], ...[.5, 1, 1.5, 2, 2.5, 3, 4].map(n => [n, `${n} second${n === 1 ? '' : 's'}`])], '')}</div>${field(l, 'text', 'Line', { area: 1 })}
+    <div class="row"><button data-do="speak" data-id="${l.id}"${busy || !d.text?.trim() ? ' disabled' : ''}>${busy ? (j.state === 'queued' ? 'Queued' : 'Speaking…') : d.audio ? 'Speak it again' : 'Speak it'}</button>${d.audio ? `${playBtn(d.audio)}<button class="quiet" data-do="reveal" data-path="${esc(d.audio)}">Show in ${S.os.files}</button>` : ''}${remove(l.id, 'Remove')}</div>${d.audio && (d.spoken !== d.text || (d.spokenMood ?? d.mood ?? '') !== (d.mood || '').trim()) ? '<small>The words or the mood have changed since this was spoken. It is spoken again before the next render.</small>' : ''}${j?.state === 'failed' ? `<p class="err">${esc(j.error)}</p>` : ''}</li>`;
 }
 function navHtml(cur) {
   const n = waiting().length + (running() ? 1 : 0), m = S.sys.at(-1), here = h => location.hash === h || (h === '#studio' && cur.view === 'studio') ? ' aria-current="page"' : '';
   const open = cur.title;
-  return `<div class="brand">Drama Studio</div><a href="#studio"${here('#studio')}>Rendering${n ? `<span class="count">${n}</span>` : ''}</a><a href="#voices"${here('#voices')}>Voices</a><div class="head">Titles</div>
+  return `<div class="brand">Drama Studio</div><button class="say" id="say" data-do="talk" title="Say what you want to do">${MIC}Speak <kbd>${S.os.kind === 'Mac' ? '⌘K' : 'Ctrl+K'}</kbd></button><a href="#studio"${here('#studio')}>Rendering${n ? `<span class="count">${n}</span>` : ''}</a><a href="#voices"${here('#voices')}>Voices</a><div class="head">Titles</div>
     ${list('title').map(t => `<div class="nr" id="nr-${t.id}"><a id="nt-${t.id}" href="#title-${t.id}"${here(`#title-${t.id}`)}>${esc(t.data.name || 'Untitled')}</a>${icons(t)}</div>${open === t.id ? `${list('episode', t.id).map((e, i) => `<div class="nr" id="nr-${e.id}"><a class="sub" id="ne-${e.id}" href="#episode-${e.id}"${here(`#episode-${e.id}`) || (cur.episode === e.id ? ' aria-current="true"' : '')}>${i + 1}. ${esc(e.data.name || 'Untitled')}</a>${icons(e)}</div>`).join('')}<a class="sub" id="nc-${t.id}" href="#characters-${t.id}"${here(`#characters-${t.id}`)}>Characters</a>` : ''}`).join('')}
     <button data-do="add" data-kind="title">+ Add title</button>
     <div class="foot"><div class="mac"><div>GPU ${m?.gpu ?? '–'}%<div class="bar"><i style="width:${m?.gpu || 0}%"></i></div></div><div>Memory ${m ? `${gb(m.used)} GB` : '–'}<div class="bar"><i style="width:${m ? m.used / m.total * 100 : 0}%"></i></div></div></div><a href="#about"${here('#about')}>About</a></div>`;
@@ -572,7 +589,7 @@ function filmFoot() {
 }
 function closeFilm() {
   const url = F.url; Object.assign(F, { id: null, data: null, url: null });
-  $('#film video')?.pause(); if ($('#film').open) $('#film').close(); document.body.append($('#toast')); $('#film').replaceChildren(); if (url) URL.revokeObjectURL(url);
+  $('#film video')?.pause(); if ($('#film').open) $('#film').close(); document.body.append($('#toast'), $('#talk')); $('#film').replaceChildren(); if (url) URL.revokeObjectURL(url);
 }
 $('#film').addEventListener('close', () => F.id && closeFilm()); addEventListener('hashchange', closeFilm);
 
@@ -600,7 +617,7 @@ const doing = {
   render: d => act('render', { shot: d.id }), all: d => act('render_all', { episode: d.id }).then(n => n && toast(`${plural(n, 'shot')} added to the queue.`, 'Watch', () => go('#studio'))),
   draw: d => act('draw', { shot: d.id }), sharpen: d => act('sharpen', { shot: d.id, clip: d.clip }), sample: d => act('sample', { voice: d.id }), speak: d => act('speak', { line: d.id }),
   cancel: d => act('cancel', { job: d.id }), first: d => act('first', { job: d.id }), pause: () => act('pause', { on: !S.paused }), comfy: d => act('comfy', { action: d.action }), reveal: d => act('reveal', { path: d.path }),
-  again(d) { const j = S.jobs.get(d.id); return { clip: () => act('render', { shot: j.target }), sharpen: () => act('sharpen', { shot: j.target, clip: j.clip }), sample: () => act('sample', { voice: j.target }), line: () => act('speak', { line: j.target }), panel: () => act('draw', { shot: j.target }), read: () => act('read', { pictures: j.pictures, into: S.items.has(j.into) || j.into === 'new' ? j.into : '' }) }[j.kind](); },
+  again(d) { const j = S.jobs.get(d.id); return { clip: () => act('render', { shot: j.target }), sharpen: () => act('sharpen', { shot: j.target, clip: j.clip }), sample: () => act('sample', { voice: j.target }), line: () => act('speak', { line: j.target }), panel: () => act('draw', { shot: j.target }), tell: () => act('tell', { id: j.target, said: j.said }), read: () => act('read', { pictures: j.pictures, into: S.items.has(j.into) || j.into === 'new' ? j.into : '' }) }[j.kind](); },
   unchoose(d) { const c = chosen.find(x => x.key === +d.key); if (c) unchoose(c); render(); },
   async readStart() {
     if (starting || !chosen.length) return; starting = true; render();
@@ -657,7 +674,12 @@ for (const what of ['resize', 'hashchange', 'blur']) addEventListener(what, () =
 document.addEventListener('scroll', () => closeMenu(), true);
 document.addEventListener('submit', e => { e.preventDefault(); if (e.target.dataset.form === 'title') { const name = $('#new-title').value.trim(); if (name) add('title', null, { name }); else $('#new-title').focus(); } });
 document.addEventListener('input', e => { const { id, f } = e.target.dataset; if (f && e.target.nodeName !== 'SELECT') { edit(id, f, e.target.value); render(); } });
-document.addEventListener('change', e => { const { id, f, up } = e.target.dataset; if (e.target.id === 'read-into') { into = e.target.value; render(); } if (f && e.target.nodeName === 'SELECT') { edit(id, f, f === 'frames' ? +e.target.value : e.target.value); render(); } if (up) { const files = [...e.target.files]; e.target.value = ''; take(up, id, files); } });
+document.addEventListener('change', e => { const { id, f, up } = e.target.dataset; if (e.target.id === 'read-into') { into = e.target.value; render(); } if (f && e.target.nodeName === 'SELECT') chose(id, f, e.target.value); if (up) { const files = [...e.target.files]; e.target.value = ''; take(up, id, files); } });
+function chose(id, f, v) {
+  if (f === 'mood') { if (v === '*') { own.add(id); render(); return setTimeout(() => document.getElementById(`${id}-own`)?.focus(), 80); } own.delete(id); }
+  if (['gender', 'age', 'role', 'sound'].includes(f) && v) { const by = /^\s*\[[^\]]*\bvoice\b[^\]]*\]\s*/i, t = get(id).data.text || ''; if (by.test(t)) edit(id, 'text', t.replace(by, '')); }  // the dropdowns take the place of a voice described by hand
+  edit(id, f, f === 'frames' ? +v : v); render();
+}
 const b64 = file => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result.slice(r.result.indexOf(',') + 1)); r.onerror = () => no(new Error(`${file.name} couldn't be read.`)); r.readAsDataURL(file); });
 async function take(kind, id, files) {
   try {
@@ -684,6 +706,149 @@ let over = null; const lift = z => { if (over !== z) { over?.classList.remove('o
 document.addEventListener('dragover', e => { if (!e.dataTransfer?.types.includes('Files')) return; e.preventDefault(); lift(e.target.closest('[data-drop]')); });
 document.addEventListener('dragleave', e => { if (!e.relatedTarget) lift(null); });
 document.addEventListener('drop', e => { e.preventDefault(); const z = e.target.closest('[data-drop]'); lift(null); if (z) take(z.dataset.drop, z.dataset.id, [...e.dataTransfer.files]); });
+
+// ---- speaking instead of typing and clicking ----
+const LANGS = [['en', 'English'], ['hi', 'Hindi'], ['ja', 'Japanese'], ['zh', 'Chinese'], ['es', 'Spanish'], ['pt', 'Portuguese'], ['fr', 'French'], ['de', 'German'], ['it', 'Italian'], ['ru', 'Russian'], ['ar', 'Arabic'], ['bn', 'Bengali'], ['ta', 'Tamil'], ['te', 'Telugu'], ['mr', 'Marathi'], ['ur', 'Urdu'], ['id', 'Indonesian'], ['vi', 'Vietnamese'], ['th', 'Thai'], ['tr', 'Turkish'], ['ko', 'Korean'], ['', 'Work it out']];
+let language = localStorage.getItem('language') ?? 'en';
+let T = null;  // the open panel: { mode: command | dictate | explain, state: starting | listening | thinking | typing | done, … }
+let takeBack = null;  // undoes what the last spoken command changed
+const touched = { line: null, voice: null, field: null };  // what "it" means
+const seen = e => { const li = e.target.closest?.('li[id^="ln-"],li[id^="vo-"]'); if (li) touched[li.id.startsWith('ln') ? 'line' : 'voice'] = li.id.slice(3); if (e.target.matches?.('main [data-f]:not(select):not(button)')) touched.field = { id: e.target.dataset.id, f: e.target.dataset.f }; };
+document.addEventListener('focusin', seen); document.addEventListener('click', seen);
+const here = () => { const w = where(); return { view: w.view, id: w.it?.id || null, line: touched.line, voice: touched.voice }; };
+const QUIET = { command: 1500, dictate: 2500, explain: 4000 };  // how long a pause ends it, in milliseconds
+const ASKS = { command: 'Say what you want to do', dictate: 'Say it', explain: 'Explain what happens' };
+
+function tellState(it) {
+  const j = jobs().filter(x => x.kind === 'tell' && x.target === it.id).sort((a, b) => a.created - b.created).pop(); if (!j) return '';
+  const said = `<p>You said: <q>${esc(j.said)}</q></p>`, plain = it.kind === 'shot' ? `<button data-do="plainly" data-id="${j.id}">Use my words as they are</button>` : '';
+  if (j.state === 'queued') return `${said}<div class="row">${st('queued', S.paused ? 'Waiting for you to resume the queue' : running() ? 'Next in line' : 'Starting')}${plain}<button class="quiet" data-do="cancel" data-id="${j.id}">Stop</button></div>`;
+  if (j.state === 'running') return `${said}<div class="row">${st('live', j.stage || 'Planning')}<span class="dim">${Math.round(progress(j).p * 100)}%</span>${stop(j)}</div>`;
+  if (j.state === 'failed') return `${said}<p class="err">${esc(j.error)}</p><div class="row"><button data-do="again" data-id="${j.id}">Try again</button>${plain}</div>`;
+  if (j.state === 'done') return `${said}<div class="row">${st(j.undone ? 'blank' : 'done', j.undone ? 'Taken back' : 'Planned')}${j.undone ? '' : '<small>Check it below and change what you like.</small>'}<button class="quiet" data-do="unread" data-id="${j.id}">${j.undone ? 'Put it back' : 'Undo'}</button></div>`;
+  return '';
+}
+const tellBox = e => { const t = tellState(e); return t ? `<div class="tell">${t}</div>` : ''; };
+
+function talkHtml() {
+  const what = T.mode === 'dictate' ? T.label : T.mode === 'explain' ? nameOfItem(T.id) : '';
+  const head = { starting: 'One moment…', listening: T.heard ? 'Listening…' : `${ASKS[T.mode]}${what ? `: ${what}` : ''}`, thinking: 'Working it out…', typing: T.mode === 'command' ? 'What do you want to do?' : what || ASKS[T.mode], done: T.lost ? 'Not quite' : T.ask ? T.ask : 'Done' }[T.state];
+  const langs = T.mode === 'command' ? '' : `<select class="lang" id="talk-lang" aria-label="The language you speak">${LANGS.map(l => option(language, l)).join('')}</select>`;
+  const type = `<form data-form="talk"><input id="talk-text" aria-label="Type it instead" placeholder="${T.mode === 'command' ? 'Or type a command' : 'Or type it'}" autocomplete="off"><button>OK</button></form>`;
+  const tries = T.try ? `<div><span class="lab">You can say</span><div class="chips">${T.try.map(t => `<button data-do="trySaying" data-text="${esc(t)}">${esc(t)}</button>`).join('')}</div></div>` : '';
+  const body = {
+    starting: '', thinking: T.said ? `<p class="said">“${esc(T.said)}”</p>` : '',
+    listening: `<div class="meter" data-keep id="meter">${'<i></i>'.repeat(24)}</div>${T.mode === 'explain' ? '<p class="dim">Who is there, what moves, how the camera moves, the light and the sounds, and what anyone says. Take your time, and press Done when you have finished.</p>' : ''}<div class="row"><button class="go" id="talk-ok" data-do="talkDone">Done</button><button data-do="talkClose">Cancel</button><span style="flex:1"></span>${langs}</div>${T.heard ? '' : type}`,
+    typing: `${T.why ? `<p class="note">${esc(T.why)}</p>` : ''}${type}<div class="row"><button data-do="talkClose">Close</button></div>`,
+    done: `${T.said ? `<p class="said">“${esc(T.said)}”</p>` : ''}${T.lost ? `<p>${esc(T.lost)}</p>${tries}` : tries}${T.did?.length ? `<ul class="did">${T.did.map(d => `<li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="${ICON.done}"/></svg><span>${esc(d)}</span></li>`).join('')}</ul>` : ''}
+      <div class="row">${T.ask ? `<button class="go" id="talk-ok" data-do="talkYes">Remove</button><button data-do="talkClose">Keep it</button>` : `<button class="go" id="talk-ok" data-do="talkAgain">${MIC}${T.lost ? 'Try again' : 'Say more'}</button>${T.undo ? '<button data-do="talkUndo">Undo</button>' : ''}<button data-do="talkClose">Close</button>`}</div>${T.lost ? type : ''}`,
+  }[T.state];
+  return `<div id="talk" role="dialog" aria-label="Voice command"><h2 role="status">${esc(head)}</h2>${body}</div>`;
+}
+const nameOfItem = id => { const it = get(id); return it ? it.kind === 'shot' ? nameOf(it) : it.data.name || 'this episode' : ''; };
+function talkPaint(focus) {
+  const box = $('#talk'); box.hidden = !T; if (!T) return;
+  ($('#film').open ? $('#film') : document.body).append(box);
+  const tpl = document.createElement('template'); tpl.innerHTML = talkHtml(); morph(box, tpl.content.firstChild);
+  if (focus) setTimeout(() => $(T?.state === 'typing' ? '#talk-text' : '#talk-ok')?.focus(), 30);
+}
+function talkClose() { clearTimeout(T?.timer); T?.off?.(); T = null; talkPaint(); }
+
+async function talk(mode, o = {}) {
+  talkClose(); player.pause(); $$('video').forEach(v => v.pause());
+  const t = T = { mode, state: 'starting', here: here(), ...o }; talkPaint();
+  const write = why => { if (T === t) { t.off?.(); Object.assign(t, { state: 'typing', why }); talkPaint(true); } };
+  call('listen').catch(e => write(`${e.message} You can type instead.`));  // wakes up while the person is still speaking
+  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) return write(window.webkit?.messageHandlers?.studio ? 'Quit Drama Studio and open it again: its new window can use the microphone. Until then you can type.' : 'This browser can\'t use the microphone here. You can type instead.');
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }
+  catch (e) { return write(e.name === 'NotFoundError' ? 'No microphone was found. Connect one, or type instead.' : `Drama Studio may not use the microphone yet. ${S.os.kind === 'Mac' ? 'Allow it in System Settings, Privacy & Security, Microphone, then open Drama Studio again.' : 'Allow it with the icon beside the address, or in Windows Settings, Privacy, Microphone.'} Until then you can type.`); }
+  if (T !== t || t.state !== 'starting') return stream.getTracks().forEach(x => x.stop());
+  const ctx = new AudioContext(), ear = ctx.createAnalyser(), rec = new MediaRecorder(stream), parts = []; ear.fftSize = 2048; ctx.createMediaStreamSource(stream).connect(ear); ctx.resume();
+  const wave = new Float32Array(ear.fftSize), bars = Array(24).fill(0), began = Date.now(); let floor = .02, last = 0, ended = false;
+  const look = setInterval(() => {
+    ear.getFloatTimeDomainData(wave); const loud = Math.hypot(...wave) / Math.sqrt(wave.length), now = Date.now();
+    floor = Math.min(floor * 1.01 + 1e-5, Math.max(loud, .001)); bars.push(Math.min(1, loud * 9)); bars.shift(); $$('#meter i').forEach((b, i) => b.style.transform = `scaleY(${Math.max(.08, bars[i])})`);
+    if (loud > Math.max(.01, floor * 3)) { last = now; if (!t.heard && ++t.loud > 2) { t.heard = true; talkPaint(); } }
+    if (t.heard && now - last > QUIET[mode] || now - began > (mode === 'explain' ? 180000 : 60000)) t.finish();
+    else if (!t.heard && now - began > 15000) write('Nothing was heard. Check that the right microphone is chosen in your sound settings, or type instead.');
+  }, 60);
+  t.loud = 0; rec.ondataavailable = e => e.data.size && parts.push(e.data);
+  t.off = () => { ended = true; clearInterval(look); if (rec.state !== 'inactive') rec.stop(); stream.getTracks().forEach(x => x.stop()); ctx.close().catch(() => 0); t.off = null; };
+  t.finish = () => {
+    if (ended || T !== t) return; ended = true; t.state = 'thinking'; talkPaint();
+    rec.onstop = async () => {
+      t.off?.(); if (T !== t) return;
+      try {
+        const said = await call('listen', { b64: await b64(new File(parts, 'speech')), here: t.here, language: mode === 'command' ? 'en' : language, dictate: mode !== 'command' }); if (T !== t) return;
+        said ? await understood(t, said) : write('No words came through. Speak a little closer to the microphone, or type instead.');
+      } catch (e) { write(e.message); }
+    };
+    rec.stop();
+  };
+  rec.start(); t.state = 'listening'; talkPaint(true);
+}
+
+async function understood(t, said) {
+  Object.assign(t, { state: 'thinking', said, lost: null, try: null, ask: null, did: [], undo: null }); talkPaint();
+  const back = [], end = close => { if (T !== t) return; t.state = 'done'; talkPaint(true); if (close) t.timer = setTimeout(() => T === t && talkClose(), 5000); };
+  try {
+    if (t.mode === 'dictate') { dictated(t.id, t.f, said); return talkClose(); }
+    if (t.mode === 'explain') { await must('tell', { id: t.id, said }); return talkClose(); }
+    const out = await must('command', { text: said, here: t.here }); if (T !== t) return;
+    if (out.lost) { Object.assign(t, { lost: out.lost, try: out.try }); return end(); }
+    if (out.tell) { await must('tell', { id: out.id, said: out.tell }); t.did = [get(out.id)?.kind === 'episode' ? 'Planning the next shots from that.' : 'Planning this shot from that.']; return end(true); }
+    for (const s of out.steps) {
+      if (s.do === 'close') return talkClose();
+      if (s.do === 'help') { t.try = s.try; t.said = ''; continue; }
+      if (s.ask) { t.ask = s.ask; t.step = s; return end(); }
+      const undo = await steps[s.do](s); if (typeof undo === 'function') { back.unshift(undo); takeBack = t.undo = async () => { for (const b of back) await b(); takeBack = null; render(); }; }
+      if (s.say) t.did.push(s.say);
+    }
+    end(!t.try);
+  } catch (e) { t.lost = e.message; end(); }
+}
+const must = async (method, params) => { await flush(); return call(method, params); };  // like act, but a problem is shown in the panel
+function dictated(id, f, said) {
+  const it = get(id); if (!it) return; const el = document.getElementById(`${id}-${f}`), short = el?.nodeName === 'INPUT', old = (it.data[f] || '').trim(), words = short ? said.replace(/[.。]$/, '') : said;
+  edit(id, f, old && !short ? `${old}${/[\p{L}\p{N}]$/u.test(old) && /^\p{Lu}/u.test(words) ? '.' : ''} ${words}` : words); if (el) el.value = it.data[f]; render(); setTimeout(() => el?.focus(), 50);
+  toast('Written down.', 'Undo', () => { edit(id, f, old); const e = document.getElementById(`${id}-${f}`); if (e) e.value = old; render(); });
+}
+const setAll = (id, data) => { const it = get(id); if (!it) throw new Error('That is no longer there.'); const old = Object.fromEntries(Object.keys(data).map(f => [f, it.data[f] ?? ''])); own.delete(id); for (const [f, v] of Object.entries(data)) edit(id, f, v); render(); return () => { for (const [f, v] of Object.entries(old)) edit(id, f, v); }; };
+const near = (id, ms = 200) => setTimeout(() => $(`#ch-${id},#vo-${id},#ln-${id}`)?.scrollIntoView({ block: 'center', behavior: still.matches ? 'auto' : 'smooth' }), ms);
+const steps = {  // what a spoken command can do: the same as the buttons
+  go(s) { go(s.to); if (s.at) near(s.at); },
+  set(s) { near(s.id); return setAll(s.id, s.data); },
+  who(s) { const c = new Set(get(s.id).data.characters || []); s.on ? c.add(s.who) : c.delete(s.who); return setAll(s.id, { characters: [...c] }); },
+  async add(s) {
+    const it = await must('add', { kind: s.kind, parent: s.parent || null, data: s.data }); put(it); if (it.kind in touched) touched[it.kind] = it.id;
+    go(['title', 'episode', 'shot'].includes(s.kind) ? `#${s.kind}-${it.id}` : s.kind === 'voice' ? '#voices' : s.kind === 'character' ? `#characters-${s.parent}` : location.hash); render(); near(it.id);
+    if (s.then) await must('sample', { voice: it.id }); if (s.tell) await must('tell', { id: it.id, said: s.tell });
+    return async () => { await call('remove', { id: it.id }); };
+  },
+  remove: s => doing.remove(s), render: s => must('render', { shot: s.id }), all: async s => { if (!await must('render_all', { episode: s.id })) throw new Error('Every shot here is rendered already, or has nothing planned yet.'); }, draw: s => must('draw', { shot: s.id }), speak: s => must('speak', { line: s.id }), sample: s => must('sample', { voice: s.id }),
+  sharpen(s) { const c = picked(get(s.id)); if (!c) throw new Error('Render this shot first, then sharpen it.'); if (c.sharp) throw new Error('This take is sharpened already.'); return must('sharpen', { shot: s.id, clip: c.id }); },
+  pause: s => must('pause', { on: s.on }), stop() { const j = running(); if (!j) throw new Error('Nothing is being made right now.'); return must('cancel', { job: j.id }); },
+  film(s) { if (!canPlay(get(s.id))) throw new Error('There is nothing to play yet.'); talkClose(); openFilm(s.id); }, save(s) { if (!canPlay(get(s.id))) throw new Error('There is nothing to download yet.'); doing.save(s); },
+  async take(s) { const c = picked(get(s.id)); if (!c) throw new Error('This shot isn\'t rendered yet.'); go(`#shot-${s.id}`); talkClose(); setTimeout(async () => { await media(c.file); document.getElementById(`v-${c.id}`)?.play().catch(() => 0); }, 400); },
+  async play(s) { talkClose(); player.src = await media(s.path); await player.play(); playing = s.path; render(); }, quiet() { player.pause(); $$('video').forEach(v => v.pause()); if ($('#film').open) closeFilm(); },
+  demo: () => doing.demo(), scroll(s) { const m = $('#main'), own = m.scrollHeight > m.clientHeight + 1, box = own ? m : document.scrollingElement, h = box.clientHeight * .8, way = { up: -h, down: h, top: -1e6, bottom: 1e6 }[s.way]; box.scrollBy({ top: way, behavior: still.matches ? 'auto' : 'smooth' }); },
+  type(s) { const f = touched.field; if (!f || !get(f.id)) throw new Error('Click the box you want to write in first.'); return setAll(f.id, { [f.f]: s.text }); },
+  async undo() { const b = $('#toast button'); if (takeBack) await takeBack(); else if (!$('#toast').hidden && b?.textContent === 'Undo') b.click(); else throw new Error('There is nothing to undo right now.'); T.did.push('Taken back.'); },
+};
+Object.assign(doing, {
+  talk: () => talk('command'), explain: d => talk('explain', { id: d.id }), dictate: d => talk('dictate', { id: d.id, f: d.f, label: $(`label[for="${d.id}-${d.f}"]`)?.textContent || 'the name' }),
+  talkDone: () => T?.finish?.(), talkClose, talkAgain: () => talk(T.mode, { id: T.id, f: T.f, label: T.label }), async talkUndo() { await T?.undo?.(); talkClose(); toast('Taken back.'); }, talkYes() { const s = T.step; talkClose(); doing.remove(s); },
+  trySaying(d) { const t = T; clearTimeout(t.timer); t.here = here(); understood(t, d.text); },
+  async plainly(d) { const j = S.jobs.get(d.id), it = get(j.target), old = (it.data.prompt || '').trim(); await act('cancel', { job: j.id }); edit(it.id, 'prompt', old ? `${old}\n${j.said}` : j.said); render(); toast('Your words are under What happens in this shot.', 'Undo', () => { edit(it.id, 'prompt', old); render(); }); },
+});
+document.addEventListener('submit', e => { if (e.target.dataset.form !== 'talk') return; const text = $('#talk-text').value.trim(), t = T; if (!text || !t) return; clearTimeout(t.timer); t.off?.(); $('#talk-text').value = ''; t.here = here(); understood(t, text); });
+document.addEventListener('change', e => { if (e.target.id === 'talk-lang') { language = e.target.value; localStorage.setItem('language', language); } });
+document.addEventListener('focusin', e => { if (e.target.id === 'talk-text' && T?.state === 'listening') { T.off?.(); T.state = 'typing'; T.why = ''; talkPaint(true); } });  // typing instead: stop listening
+addEventListener('keydown', e => {
+  if ((S.os.kind === 'Mac' ? e.metaKey : e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k' && !$('#app').hidden) { e.preventDefault(); T?.state === 'listening' ? T.finish() : talk('command'); }
+  else if (e.key === 'Escape' && T) { e.preventDefault(); e.stopPropagation(); talkClose(); }
+}, true);
 connect();
 }
 </script>

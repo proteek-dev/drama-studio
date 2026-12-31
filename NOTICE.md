@@ -13,6 +13,7 @@ The setup screen downloads the parts below from their makers, onto your computer
 | [Fight motion add-on](https://huggingface.co/kentskooking/MiniMax-H3-Motion-LoRAs) | Livelier 2D movement | MIT |
 | [SeedVR2](https://huggingface.co/Comfy-Org/SeedVR2) | Sharpens clips | Apache 2.0 |
 | [Fish Audio S2 Pro](https://huggingface.co/fishaudio/s2-pro), [MLX version](https://huggingface.co/mlx-community/fish-audio-s2-pro-8bit) | Speaks the lines | [Fish Audio Research License](https://huggingface.co/fishaudio/s2-pro/blob/main/LICENSE.md) |
+| [Whisper large v3 turbo](https://huggingface.co/openai/whisper-large-v3-turbo) | Writes down what you say to the app | MIT |
 | [ComfyUI](https://github.com/Comfy-Org/ComfyUI) | Runs the video models | GPL-3.0 |
 | [ComfyUI-GGUF](https://github.com/city96/ComfyUI-GGUF) | Reads the smaller model files | Apache 2.0 |
 | [mlx-audio](https://github.com/Blaizzy/mlx-audio) | Runs the voice model on a Mac. `studio/fish.py`, which runs it on Windows, follows its code. | MIT |

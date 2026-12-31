@@ -29,6 +29,8 @@ jobs:
         run: call "Drama Studio (Windows).bat"
       - name: Downloader tests
         run: runtime\python\python.exe tests/test_downloads.py
+      - name: Voice command tests
+        run: runtime\python\python.exe tests/test_voice.py
       - name: Play through a first day
         run: runtime\python\python.exe tests/first_run.py
       - name: Picture reading tests (they need the libraries that the first day installs)

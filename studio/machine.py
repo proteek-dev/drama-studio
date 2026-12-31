@@ -226,9 +226,10 @@ def mac_app(app, root, name):
     program, icon = (here / "mac" / "window").read_bytes(), (here / "icon" / "icon.icns").read_bytes()
     why = "Drama Studio's folder is in here."
     about = {"CFBundleName": "Drama Studio", "CFBundleIdentifier": name, "CFBundleExecutable": "Drama Studio", "CFBundleIconFile": "icon", "CFBundlePackageType": "APPL",
-             "CFBundleInfoDictionaryVersion": "6.0", "CFBundleShortVersionString": "1.1", "CFBundleVersion": "1.1", "LSMinimumSystemVersion": "15.0", "NSPrincipalClass": "NSApplication",
+             "CFBundleInfoDictionaryVersion": "6.0", "CFBundleShortVersionString": "1.2", "CFBundleVersion": "1.2", "LSMinimumSystemVersion": "15.0", "NSPrincipalClass": "NSApplication",
              "NSHighResolutionCapable": True, "NSAppTransportSecurity": {"NSAllowsLocalNetworking": True}, "LSApplicationCategoryType": "public.app-category.video",
              "NSDesktopFolderUsageDescription": why, "NSDocumentsFolderUsageDescription": why, "NSDownloadsFolderUsageDescription": why, "NSRemovableVolumesUsageDescription": why,
+             "NSMicrophoneUsageDescription": "For voice commands and dictating. What you say is understood on this Mac and never leaves it.",
              "DramaStudioStart": str(here / "start.sh"), "DramaStudioMade": hashlib.sha256(program + icon).hexdigest()}
     if about_app(app) == about:
         return False

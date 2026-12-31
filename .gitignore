@@ -2,6 +2,7 @@
 /runtime/
 /ComfyUI/
 /voice-model/
+/speech-model/
 /studio/data/
 
 __pycache__/

@@ -152,6 +152,10 @@ async def studio():
             j = await job(await call("speak", line=line["id"]), 1500)
             line = next(x for x in (await call("state"))["items"] if x["id"] == line["id"])
             ok("a line is spoken in that voice", j["state"] == "done", f"{line['data'].get('secs')} s of speech, {how(j)}")
+            heard = await call("listen", wait=600, b64=base64.b64encode((ROOT / line["data"]["audio"]).read_bytes()).decode(), here={"view": "studio"})
+            ok("the app understands speech", "test" in heard.lower(), heard)
+            got = await call("command", text="Go to the voices", here={"view": "studio"})
+            ok("a spoken command is understood", got.get("steps") and got["steps"][0]["do"] == "go", got)
         saved = await call("film_save", wait=180, id=title["id"])
         size = Path(saved["path"]).stat().st_size
         import av

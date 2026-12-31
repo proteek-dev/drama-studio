@@ -13,7 +13,11 @@
    "notes": "Has trained on this roof alone for three years. Proud, quiet, hates surprises.",
    "voice": {
     "name": "Hayate, low and steady",
-    "text": "[low male voice, steady] I trained on this roof every night for three years. If you want it, you will have to take it from me."
+    "gender": "male",
+    "age": "young",
+    "sound": "low",
+    "extra": "steady",
+    "text": "I trained on this roof every night for three years. If you want it, you will have to take it from me."
    },
    "colours": "Jet black hair, amber eyes, a long black coat with a crimson lining, a honey brown wooden sword"
   },
@@ -24,7 +28,11 @@
    "notes": "New in the city and looking for a real opponent. Jokes when she is nervous.",
    "voice": {
     "name": "Mira, bright and bold",
-    "text": "[bright young female voice, confident] Everyone in this city says you are the best. Funny. I was hoping for a challenge tonight."
+    "gender": "female",
+    "age": "young",
+    "sound": "bright",
+    "extra": "confident",
+    "text": "Everyone in this city says you are the best. Funny. I was hoping for a challenge tonight."
    },
    "colours": "Silver-blue hair, teal eyes, a white jacket with teal trim, white trousers, polished steel gauntlets"
   }

@@ -32,6 +32,8 @@ import numpy as np
 from aiohttp import web
 from PIL import Image, ImageOps
 
+import choices
+import command
 import machine
 import prereqs
 import reader
@@ -46,8 +48,10 @@ COMFY = f"http://127.0.0.1:{COMFY_PORT}"
 PYTHON = str(machine.python())
 COMFY_DIR = ROOT / "ComfyUI"
 VOICE = ROOT / "voice-model"
+SPEECH = ROOT / "speech-model"
 DOWNLOADS = Path(os.environ.get("STUDIO_DOWNLOADS") or machine.downloads())
 CLIENT = "studio-app"
+OUR_LETTERS = ("en", "es", "pt", "fr", "de", "it", "id", "vi", "tr")  # languages that are written like English
 MOTION_LORA = "H3_Anim2D_Motion_V1_768.safetensors"
 KINDS = {"title", "episode", "character", "voice", "shot", "line"}
 SIZES = {"draft": 0.1, "standard": 0.2, "large": 0.4}
@@ -92,6 +96,10 @@ def allowed_words(*texts):
     words = " ".join(t for t in texts if t)
     if re.search(rf"\b({YOUNG})\b", words, re.I) and re.search(rf"\b({SEXUAL})\b", words, re.I):
         raise Problem("Drama Studio doesn't make sexual pictures or lines that involve anyone young. Change the words and try again.")
+
+
+def has_colour(im):
+    return np.asarray(im.convert("RGB").resize((64, 64)).convert("HSV"))[..., 1].mean() > 30
 
 
 def slug(s, fallback):
@@ -146,6 +154,7 @@ class Studio:
         self.finished = {}
         self.steps = []
         self.asked = set()
+        self.ear, self.ear_turn, self.ear_used = None, asyncio.Lock(), 0  # the program that writes down what is said
 
     # ---- storage -------------------------------------------------------
     def item(self, id, deleted=False):
@@ -201,7 +210,7 @@ class Studio:
         return {
             "items": [self.row(r) for r in self.db.execute("select * from items where deleted=0 order by pos")],
             "jobs": [self.jobrow(r) for r in self.db.execute("select * from jobs where state in ('queued','running') or rowid in (select rowid from jobs order by rowid desc limit 80) order by pos")],
-            "sys": list(self.sys), "apps": self.apps, "comfy": self.comfy, "paused": self.paused(), "preview": self.preview, "films": self.films, "root": str(ROOT),
+            "sys": list(self.sys), "apps": self.apps, "comfy": self.comfy, "paused": self.paused(), "preview": self.preview, "films": self.films, "root": str(ROOT), "choices": choices.PAGE,
             "os": {"kind": machine.KIND, "files": machine.FILES, "comfy": COMFY, "home": prereqs.LIST.get("home", ""), "keys": "⌘Q" if machine.MAC else "Alt+F4"},
         }
 
@@ -298,25 +307,74 @@ class Studio:
     async def rpc_recording(self, id, b64):
         self.item(id)
         out = DATA / "voices" / f"{id}-{int(time.time())}.wav"
-
-        def convert():
-            src = av.open(io.BytesIO(base64.b64decode(b64)))
-            dst = av.open(str(out), "w")
-            st = dst.add_stream("pcm_s16le", rate=44100, layout="mono")
-            rs = av.AudioResampler("s16", "mono", 44100)
-            for f in [*src.decode(audio=0), None]:
-                for g in rs.resample(f):
-                    g.pts = None
-                    dst.mux(st.encode(g))
-            dst.mux(st.encode(None))
-            dst.close()
-
         try:
-            await asyncio.to_thread(convert)
+            sound = await asyncio.to_thread(self.samples, b64, 44100)
         except Exception:
-            out.unlink(missing_ok=True)
             raise Problem("That recording couldn't be read. Try a WAV, MP3 or M4A file.")
+        with wave.open(str(out), "wb") as f:
+            f.setparams((1, 2, 44100, 0, "NONE", ""))
+            f.writeframes(sound)
         return self.patch(id, {"audio": rel(out), "from": "recording"})
+
+    @staticmethod
+    def samples(b64, rate):
+        """A recording as plain 16-bit sound with one channel."""
+        with av.open(io.BytesIO(base64.b64decode(b64))) as src:
+            to = av.AudioResampler("s16", "mono", rate)
+            return b"".join(g.to_ndarray().astype("<i2").tobytes() for f in [*src.decode(audio=0), None] for g in to.resample(f))
+
+    # ---- voice commands ---------------------------------------------------
+    async def rpc_listen(self, b64=None, here=None, language="en", dictate=False):
+        """Writes down what was said. Without a recording it only gets ready, which takes a few seconds: the page asks for that when someone starts to speak."""
+        async with self.ear_turn:
+            if not self.ear or self.ear.returncode is not None:
+                if lost := prereqs.missing("speech"):
+                    raise Problem(f"Part of the setup is missing ({lost[0]}). Open About and press Check and repair prerequisites.")
+                self.ear = await asyncio.create_subprocess_exec(PYTHON, "-W", "ignore", str(HERE / "listen.py"), str(SPEECH), cwd=ROOT, env={**os.environ, "HF_HUB_OFFLINE": "1", "PYTHONUTF8": "1"},
+                                                                stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, **machine.SILENT)
+                if not await self.ear.stdout.readline():
+                    raise Problem("The speech recognition didn't start. Close other apps to free memory, then try again.")
+            self.ear_used = time.time()
+            if b64 is None:
+                return None
+            try:
+                sound = await asyncio.to_thread(self.samples, b64, 16000)
+            except Exception:
+                raise Problem("That recording couldn't be read. Try again.")
+            ask = {"bytes": len(sound), "language": language or None, "hints": self.hints(here or {}, dictate, language)}
+            self.ear.stdin.write(json.dumps(ask).encode() + b"\n" + sound)
+            try:
+                await self.ear.stdin.drain()
+                answer = json.loads(await self.ear.stdout.readline() or b'{"error": "it stopped"}')
+            except (ConnectionError, ValueError):
+                answer = {"error": "it stopped"}
+            self.ear_used = time.time()
+            if "error" in answer:
+                self.deaf()
+                raise Problem(f"The speech recognition couldn't do that: {answer['error']}. Try again.")
+            return answer["text"]
+
+    def deaf(self):
+        """Closes the speech recognition and gives its memory back."""
+        if self.ear and self.ear.returncode is None:
+            self.ear.terminate()
+        self.ear = None
+
+    def hints(self, here, dictate, language="en"):
+        """Names it should know, and how commands sound. Whisper takes them as what was said just before, so names in our letters would confuse it in Hindi or Japanese."""
+        it = here.get("id") and self.exists(here["id"]) and self.item(here["id"])
+        while it and it["parent"] and self.exists(it["parent"]):
+            it = self.item(it["parent"])
+        names = [c["data"].get("name") for c in (self.children(it["id"], "character") if it and it["kind"] == "title" else [])]
+        if not dictate:
+            rows = self.db.execute("select data from items where deleted=0 and (kind='title' or kind='voice' and ? or kind='episode' and parent=?) order by pos limit 30", (here.get("view") == "voices", it["id"] if it else "")).fetchall()
+            names += [json.loads(r["data"]).get("name") for r in rows]
+        names = ", ".join(dict.fromkeys(n.strip() for n in names if n and n.strip() and (language in OUR_LETTERS or not n.isascii())))[:300]
+        return " ".join(x for x in (names and f"{names}.", "" if dictate else "Open shot 3. Next episode. Render this shot. Add a line. Set the mood to angry. Make a raspy, husky voice.") if x)
+
+    async def rpc_command(self, text, here):
+        """What the page should do for these words: steps, a description to plan from, or why it isn't clear."""
+        return command.understand(str(text)[:2000], here, [self.row(r) for r in self.db.execute("select * from items where deleted=0")])
 
     async def rpc_media(self, path, at=None, size=2**20):
         p = (ROOT / path).resolve()
@@ -525,9 +583,12 @@ class Studio:
             w, h = im.size
         n = len(files)
         j = self.queue("read", pictures[0], label="Your picture" if n == 1 else f"Your {n} pictures", where="From pictures", pictures=pictures, into=into, w=w, h=h, poster=rel(files[0].with_suffix(".jpg")), usual=100 * n)
-        # someone is waiting for this, and it is short: it goes before the renders in the queue, after other pictures
+        return self.soon(j)
+
+    def soon(self, j):
+        """Someone is waiting for this, and it is short: it goes before the renders in the queue, after others of its kind."""
         waiting = [r["pos"] for r in self.db.execute("select pos from jobs where state='queued' and id!=? order by pos", (j["id"],))]
-        reads = [r["pos"] for r in self.db.execute("select pos from jobs where state='queued' and kind='read' and id!=?", (j["id"],))]
+        reads = [r["pos"] for r in self.db.execute("select pos from jobs where state='queued' and kind in ('read','tell') and id!=?", (j["id"],))]
         if waiting and j["state"] == "queued":
             after = max(reads, default=waiting[0] - 1)
             self.save_job(j, pos=(after + next((p for p in waiting if p > after), after + 1)) / 2)
@@ -543,10 +604,10 @@ class Studio:
             todo = [i for i, a in enumerate(out) if a is None]
             if not todo:
                 break
-            g = {"1": {"class_type": "StudioReaderLoader", "inputs": {"name": reader.MODEL}}}
+            g = {"1": {"class_type": "StudioReaderLoader", "inputs": {"name": reader.MODEL}, "_meta": {"stage": "Loading the planner" if j["kind"] == "tell" else STAGES["StudioReaderLoader"]}}}
             for i in todo:
                 q = questions[i]
-                ask = {"clip": ["1", 0], "prompt": q["words"], "system_prompt": reader.RULES, "max_length": reader.LONGEST, "thinking": False, "use_default_template": True, "mtp": "auto", "sampling_mode": "off"}
+                ask = {"clip": ["1", 0], "prompt": q["words"], "system_prompt": q.get("rules", reader.RULES), "max_length": reader.LONGEST, "thinking": False, "use_default_template": True, "mtp": "auto", "sampling_mode": "off"}
                 if again:
                     ask |= {"sampling_mode": "on", "sampling_mode.temperature": 0.6, "sampling_mode.top_k": 20, "sampling_mode.top_p": 0.9, "sampling_mode.min_p": 0.0,
                             "sampling_mode.repetition_penalty": 1.05, "sampling_mode.presence_penalty": 0.0, "sampling_mode.seed": random.randrange(2**32)}
@@ -562,7 +623,7 @@ class Studio:
                 try:
                     out[i] = questions[i]["check"](said.get(f"a{i}", ""))
                 except reader.Unreadable:
-                    print(f"an answer about a picture could not be used: {said.get(f'a{i}', '')[:400]!r}", flush=True)
+                    print(f"an answer could not be used: {said.get(f'a{i}', '')[:400]!r}", flush=True)
         return out
 
     def familiar(self, into):
@@ -672,7 +733,7 @@ class Studio:
                 old = known.get(key)
                 voice = (old or {"data": {}})["data"].get("voice")
                 if not (voice and self.exists(voice)):
-                    v = await add("voice", None, {"name": c["name"], "text": reader.sample(c)})
+                    v = await add("voice", None, {"name": c["name"], "text": reader.sample(c)} | self.sounds(c))
                     voices.append(v["id"])
                     voice = v["id"]
                     if old:
@@ -712,8 +773,89 @@ class Studio:
         poster = next((d["thumb"] for d in [first and self.item(first["id"])["data"], *(self.item(x)["data"] for x in who.values())] if d and d.get("thumb")), None)
         j.update(target=title["id"], label=title["data"].get("name") or "Untitled", made=made, changed=changed, count=dict(count), skipped=skipped, poster=poster, open=f"#episode-{ep['id']}" if shots else f"#characters-{title['id']}")
 
+    @staticmethod
+    def sounds(c):
+        """The dropdowns of a new voice, from the reader's description of it and of the person."""
+        got = {k: v for k, v in choices.guess(c["voice"], c["look"]).items() if v}
+        return got if choices.chosen(got) else {"extra": "clear, natural"}
+
+    # ---- a plan from words -------------------------------------------------
+    async def rpc_tell(self, id, said):
+        """Plans a shot, or the next shots of an episode, from how someone explains them."""
+        it, said = self.item(id), re.sub(r"\s+", " ", str(said)).strip()[:3000]
+        if it["kind"] not in ("shot", "episode"):
+            raise Problem("Open a shot or an episode first, then explain what happens.")
+        if not said:
+            raise Problem("Nothing was said.")
+        allowed_words(said)
+        for r in self.db.execute("select * from jobs where target=? and kind='tell' and state='queued'", (id,)):  # said in two goes
+            j = self.jobrow(r)
+            return self.save_job(j, said=f"{j['said']} {said}")
+        shot = it["kind"] == "shot"
+        name, where = self.label(it) if shot else (it["data"].get("name") or "Episode", self.item(it["parent"])["data"].get("name") or "Untitled")
+        return self.soon(self.queue("tell", id, label=name, where=where, said=said, usual=35 if shot else 60, w=1, h=1, poster=it["data"].get("thumb")))
+
+    async def do_tell(self, j, _):
+        it = self.item(j["target"])
+        d, one = it["data"], it["kind"] == "shot"
+        title = self.title_of(it) if one else self.item(it["parent"])
+        people = {f"C{n}": c for n, c in enumerate(self.children(title["id"], "character")[:12], 1)}
+        cast = [{"key": k, "name": c["data"].get("name") or "Unnamed", "look": c["data"].get("look") or ""} for k, c in people.items()]
+        names = {c["key"]: c["name"] for c in cast}
+        now = {k: d[f] for k, f in (("happens", "prompt"), ("camera", "camera"), ("sound", "sound"), ("light", "light"), ("movement", "motion")) if d.get(f)} if one else None
+        panel = ROOT / (d.get("thumb") or "missing")
+        pictures = []
+        if one and panel.is_file():
+            with Image.open(panel) as im:
+                pictures = [reader.enough(im.convert("RGB"))]
+        got, = await self.ask(j, [{"stage": "Planning from what you said", "words": reader.ask_told(cast, j["said"], now, bool(pictures), not one), "pictures": pictures, "rules": reader.TOLD_RULES,
+                                   "check": lambda a: reader.told(a, names, j["said"], not one)}])
+        if not got:
+            raise Problem("No plan came out of that. Say it again in other words, or press Use my words as they are.")
+        allowed_words(json.dumps(got, ensure_ascii=False))
+        made, changed, count = [], [], collections.Counter()
+
+        def plan(s, has):
+            """What a planned shot changes. has: what is in it now."""
+            new = {"prompt": "\n".join(s["beats"]), "camera": s["camera"], "sound": s["sound"], "light": s["light"], "motion": s["motion"]}
+            if not has.get("name"):
+                new["name"] = s["name"]
+            if not has.get("image"):
+                new["draw"] = s["draw"]
+            if s["who"]:
+                new["characters"] = [people[k]["id"] for k in s["who"]]
+            long = s["seconds"] or (1.5 * len(s["beats"]) if len(s["beats"]) > 1 else 0)  # every camera angle needs time to be seen
+            frames = min((f for f in command.LENGTHS), key=lambda f: abs(f / 24 - long)) if long else 0
+            if s["seconds"] or frames > int(has.get("frames") or 73):
+                new["frames"] = frames
+            return {k: v for k, v in new.items() if v and v != has.get(k)}
+
+        async def lines(s, shot):
+            have = {command.plain(x["data"].get("text")) for x in self.children(shot, "line")}
+            for ln in s["lines"]:
+                if command.plain(ln["words"]) not in have:
+                    x = await self.rpc_add("line", shot, {"character": people[ln["who"]]["id"] if ln["who"] in people else "", "mood": ln["mood"], "text": ln["words"], "off": "1" if ln["off"] else ""})
+                    count["line"] += 1
+                    if one:
+                        made.append(x["id"])
+
+        self.item(it["id"])  # raises if it was removed meanwhile
+        if one:
+            new = plan(got, d)
+            changed = [[it["id"], k, d.get(k) or "", v] for k, v in new.items()]
+            if new:
+                self.patch(it["id"], new)
+            await lines(got, it["id"])
+        else:
+            for s in got:
+                sh = await self.rpc_add("shot", it["id"], {"frames": 73, "size": "standard"} | plan(s, {}))
+                made.append(sh["id"])
+                count["shot"] += 1
+                await lines(s, sh["id"])
+        j.update(made=made, changed=changed, count=dict(count), open=f"#{it['kind']}-{it['id']}")
+
     async def rpc_unread(self, job, restore=False):
-        """Takes back everything that was planned from pictures, or puts it back again."""
+        """Takes back everything that was planned from pictures or words, or puts it back again."""
         j = self.job(job)
         for x in j.get("made") or []:
             await self.rpc_remove(x, restore)
@@ -728,7 +870,7 @@ class Studio:
         return re.sub(r"\s+", " ", re.sub(r"\[[^\]]*\]", "", text)).strip()
 
     def queue(self, kind, target, **info):
-        for r in self.db.execute("select * from jobs where target=? and kind=? and state in ('queued','running')", (target, kind)):
+        for r in self.db.execute("select * from jobs where target=? and kind=? and kind!='tell' and state in ('queued','running')", (target, kind)):
             return self.jobrow(r)
         last = self.db.execute("select max(pos) m from jobs").fetchone()["m"] or 0
         j = {"id": uuid.uuid4().hex[:12], "kind": kind, "target": target, "state": "queued", "pos": last + 1, "created": time.time(), **info}
@@ -821,7 +963,7 @@ class Studio:
 
     # ---- voices and lips ---------------------------------------------------
     def speak_first(self, shot):
-        """Queues the shot's lines that have no sound yet, or whose words changed. The picture is drawn around the voice, so it has to come first."""
+        """Queues the shot's lines that have no sound yet, or whose words or mood changed. The picture is drawn around the voice, so it has to come first."""
         for ln in self.unspoken(shot):
             self.queue("line", ln["id"], label=self.label(shot)[0], where="Voice line")
 
@@ -829,7 +971,7 @@ class Studio:
         out = []
         for ln in self.children(shot["id"], "line"):
             d = ln["data"]
-            if (d.get("text") or "").strip() and (not d.get("audio") or not (ROOT / d["audio"]).is_file() or d.get("spoken", d["text"]) != d["text"]):
+            if (d.get("text") or "").strip() and (not d.get("audio") or not (ROOT / d["audio"]).is_file() or d.get("spoken", d["text"]) != d["text"] or d.get("spokenMood", self.mood(d)) != self.mood(d)):
                 try:
                     self.voice_for(ln)
                 except Problem:  # nobody chosen, or no voice yet: the shot can still be drawn without this line
@@ -848,9 +990,13 @@ class Studio:
                 length = float(f.duration or 0) / av.time_base
             at += self.wait(d)
             frame = round(at * 24)
-            out.append({"line": ln["id"], "file": d["audio"], "frame": frame, "who": d.get("character"), "mood": (d.get("mood") or "").strip(" []"), "words": self.spoken_words(d.get("spoken") or d["text"]), "off": bool(d.get("off")), "wait": self.wait(d)})
+            out.append({"line": ln["id"], "file": d["audio"], "frame": frame, "who": d.get("character"), "mood": self.mood(d), "words": self.spoken_words(d.get("spoken") or d["text"]), "off": bool(d.get("off")), "wait": self.wait(d)})
             at = frame / 24 + length + GAP
         return out, at - GAP + TAIL if out else 0
+
+    @staticmethod
+    def mood(line):
+        return (line.get("mood") or "").strip(" []")
 
     @staticmethod
     def wait(line):
@@ -877,8 +1023,8 @@ class Studio:
 
     async def rpc_sample(self, voice):
         v = self.item(voice)
-        if not (v["data"].get("text") or "").strip():
-            raise Problem("Write a line for the sample first.")
+        if not (v["data"].get("text") or "").strip() and not choices.chosen(v["data"]):
+            raise Problem("Choose who is speaking first, or write a sample line.")
         return self.queue("sample", voice, label=v["data"].get("name") or "New voice", where="Voices")
 
     async def rpc_speak(self, line):
@@ -973,7 +1119,7 @@ class Studio:
     async def start_comfy(self):
         if self.comfy["up"]:
             return
-        if lost := prereqs.missing(voice=False):
+        if lost := prereqs.missing("models"):
             raise Problem(f"Part of the setup is missing ({lost[0]}{' and more' if len(lost) > 1 else ''}). Open About, then Prerequisites, and press Check and repair.")
         self.comfy["starting"] = True
         self.emit("comfy", self.comfy)
@@ -1146,7 +1292,7 @@ class Studio:
         if not resume:
             self.save_job(j, state="running", started=time.time(), stage="Getting ready", step=0, steps=0, error=None)
         try:
-            await {"clip": self.do_clip, "sharpen": self.do_sharpen, "sample": self.do_sample, "line": self.do_line, "panel": self.do_panel, "read": self.do_read}[j["kind"]](j, resume)
+            await {"clip": self.do_clip, "sharpen": self.do_sharpen, "sample": self.do_sample, "line": self.do_line, "panel": self.do_panel, "read": self.do_read, "tell": self.do_tell}[j["kind"]](j, resume)
             self.save_job(j, state="done", finished=time.time(), took=round(time.time() - j["started"], 1), stage=None)
         except Cancelled:
             self.save_job(j, state="cancelled", finished=time.time(), stage=None)
@@ -1183,6 +1329,10 @@ class Studio:
         starts = self.cuts(len(beats), frames / 24, [x["frame"] / 24 for x in said])
         move = d.get("motion") if d.get("motion") in MOVEMENT else "lively"
         style = "2D-animated Japanese anime" + (", keeping the exact drawing style, line work, shading and colours of <Picture 1>." if d.get("image") else " in full colour." if colour else ".")
+        same = ""  # said for every later angle: the looks name colours, which would otherwise come in at the first cut
+        if d.get("image") and not colour and (ROOT / d["image"]).is_file():
+            with Image.open(ROOT / d["image"]) as im:
+                same = ", in the same drawing style and colours as <Picture 1>" if has_colour(im) else ", still a black and white manga drawing in the same ink and screentone as <Picture 1>, monochrome, without any colour"
         camera = (d.get("camera") or "").strip() or ("tracking the action with large amplitude at fast speed, shaking strongly on every impact" if move == "action" else "")
         ids = {}
         talk = []
@@ -1202,7 +1352,7 @@ class Studio:
         body = []
         for k, beat in enumerate(beats):
             until = starts[k + 1] if k + 1 < len(beats) else 1e9
-            head = f"[Shot 1] {style} {MOVEMENT[move]} {' '.join(cast)}".strip() if k == 0 else f"[Shot {k + 1}] At 00:{starts[k]:06.3f}, the camera cuts to a new angle."
+            head = f"[Shot 1] {style} {MOVEMENT[move]} {' '.join(cast)}".strip() if k == 0 else f"[Shot {k + 1}] At 00:{starts[k]:06.3f}, the camera cuts to a new angle{same}."
             body.append(" ".join(p for p in (head, beat, end(f"Camera: {camera}") if camera and k == 0 else "", *(t for at, t in talk if starts[k] <= at < until)) if p))
         first = "For the target video, at 0.00 seconds into the target video, <Picture 1> (from [Shot 1]) is fully referenced.\n\n" if d.get("image") else ""
         sound = end(d.get("sound") or "") or "The natural sounds of the scene."
@@ -1253,8 +1403,8 @@ class Studio:
         """The shot's panel in full colour: H3 floods the drawing with colour over a few frames, and the last one is kept for later takes."""
         d = s["data"]
         with Image.open(ROOT / d["image"]) as im:
-            if np.asarray(im.convert("RGB").resize((64, 64)).convert("HSV"))[..., 1].mean() > 30:
-                return d["image"]  # it already has colour
+            if has_colour(im):
+                return d["image"]
         cast = [self.item(x)["data"] for x in self.cast_of(s)]
         looks = [f"{c.get('name') or 'The character'} is {c['look'].strip(' .')}." for c in cast if (c.get("look") or "").strip()]
         palette = self.palette(s)
@@ -1394,7 +1544,7 @@ class Studio:
         self.patch(j["target"], {"clips": [*clips, clip], "pick": clip["id"]})
         j["poster"] = clip["poster"]
 
-    async def speak(self, j, text, out, voice=None):
+    async def speak(self, j, text, out, voice=None, age="", pitch=None):
         while self.comfy["other"]:
             self.save_job(j, stage="Waiting for a render started in ComfyUI")
             await asyncio.sleep(3)
@@ -1403,12 +1553,14 @@ class Studio:
         if self.comfy["up"]:
             await self.post("/free", {"unload_models": True, "free_memory": True})
         self.save_job(j, stage="Speaking")
-        allowed_words(text)
-        if lost := prereqs.missing(voice=True):
+        allowed_words(text, "child" if age in choices.MINORS else "")
+        if lost := prereqs.missing("voice"):
             raise Problem(f"Part of the setup is missing ({lost[0]}). Open About, then Prerequisites, and press Check and repair.")
         cmd = [PYTHON, "-W", "ignore", str(HERE / "speak.py"), text, str(out), "--model", str(VOICE)]
         if voice:
             cmd += ["--voice", str(ROOT / voice["audio"]), "--voice-text", voice["transcript"]]
+        if pitch:
+            cmd += ["--pitch", f"{pitch[0]}-{pitch[1]}"]
         self.proc = await asyncio.create_subprocess_exec(*cmd, cwd=ROOT, env={**os.environ, "HF_HUB_OFFLINE": "1", "PYTHONUTF8": "1"}, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT, **machine.SILENT)
         log = (await self.proc.communicate())[0].decode(errors="replace")
         if self.cancel_now:
@@ -1419,8 +1571,8 @@ class Studio:
     async def do_sample(self, j, _):
         v = self.item(j["target"])["data"]
         out = DATA / "voices" / f"{j['target']}-{int(time.time())}.wav"
-        await self.speak(j, v["text"], out)
-        self.patch(j["target"], {"audio": rel(out), "transcript": self.spoken_words(v["text"]), "from": "sample"})
+        await self.speak(j, choices.script(v), out, age=v.get("age"), pitch=choices.pitch(v))
+        self.patch(j["target"], ({} if (v.get("name") or "").strip() else {"name": command.voice_name(v)}) | {"audio": rel(out), "transcript": self.spoken_words(choices.sample(v)), "from": "sample", "made": {k: v.get(k) or "" for k in ("text", "gender", "age", "role", "sound", "extra")}})
 
     async def do_line(self, j, _):
         await self.say(j, j["target"])
@@ -1428,11 +1580,11 @@ class Studio:
     async def say(self, j, line):
         ln = self.item(line)
         out = DATA / "lines" / f"{line}-{int(time.time())}.wav"
-        mood = (ln["data"].get("mood") or "").strip(" []")
-        await self.speak(j, (f"[{mood}] " if mood else "") + ln["data"]["text"], out, self.voice_for(ln)["data"])
+        mood, voice = self.mood(ln["data"]), self.voice_for(ln)["data"]
+        await self.speak(j, (f"[{mood}] " if mood else "") + ln["data"]["text"], out, voice, voice.get("age"))
         with wave.open(str(out)) as f:
             length = round(f.getnframes() / f.getframerate(), 2)
-        self.patch(line, {"audio": rel(out), "spoken": ln["data"]["text"], "secs": length})
+        self.patch(line, {"audio": rel(out), "spoken": ln["data"]["text"], "spokenMood": mood, "secs": length})
 
     # ---- this computer ---------------------------------------------------------
     async def watch_computer(self):
@@ -1443,7 +1595,7 @@ class Studio:
                 self.sys.append(s)
                 self.emit("sys", s)
                 if n % 10 == 0:
-                    self.apps = await machine.apps({os.getpid(): "Drama Studio", self.comfy_pid(): "ComfyUI", self.proc and self.proc.pid: "Voice model"})
+                    self.apps = await machine.apps({os.getpid(): "Drama Studio", self.comfy_pid(): "ComfyUI", self.proc and self.proc.pid: "Voice model", self.ear and self.ear.pid: "Speech recognition"})
                     self.emit("apps", self.apps)
             except Exception as e:  # a reading that fails once must not stop the charts
                 print(f"reading skipped: {type(e).__name__}: {e}", flush=True)
@@ -1455,6 +1607,8 @@ class Studio:
         quiet = time.time()
         while True:
             await asyncio.sleep(15)
+            if self.ear and not self.ear_turn.locked() and time.time() - self.ear_used > 120:
+                self.deaf()
             waiting = not self.paused() and self.db.execute("select 1 from jobs where state='queued'").fetchone()
             if self.sockets or self.current or self.making or waiting or self.comfy["other"]:
                 quiet = time.time()
@@ -1571,6 +1725,7 @@ class Studio:
         done, _ = await asyncio.wait(jobs, return_when=asyncio.FIRST_COMPLETED)
         for t in jobs:
             t.cancel()
+        self.deaf()
         for ws in list(self.sockets):
             await ws.close()
         await self.http.close()
