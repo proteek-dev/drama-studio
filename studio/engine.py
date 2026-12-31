@@ -37,6 +37,7 @@ import command
 import machine
 import prereqs
 import reader
+import update
 from film import GAP, LEAD, TAIL  # voices start at the same moments in a clip and in the joined film
 
 HERE = Path(__file__).resolve().parent
@@ -155,6 +156,10 @@ class Studio:
         self.steps = []
         self.asked = set()
         self.ear, self.ear_turn, self.ear_used = None, asyncio.Lock(), 0  # the program that writes down what is said
+        self.since = time.time()
+        self.updates, self.installing = update.Updates(), None
+        self.hold = False  # an update is waiting its turn: no next job is started
+        self.calls, self.answers = 0, []  # requests being worked on, and what the windows said when asked whether they can close
 
     # ---- storage -------------------------------------------------------
     def item(self, id, deleted=False):
@@ -211,6 +216,7 @@ class Studio:
             "items": [self.row(r) for r in self.db.execute("select * from items where deleted=0 order by pos")],
             "jobs": [self.jobrow(r) for r in self.db.execute("select * from jobs where state in ('queued','running') or rowid in (select rowid from jobs order by rowid desc limit 80) order by pos")],
             "sys": list(self.sys), "apps": self.apps, "comfy": self.comfy, "paused": self.paused(), "preview": self.preview, "films": self.films, "root": str(ROOT), "choices": choices.PAGE,
+            "update": self.updates.view(), "code": prereqs.CODE, "since": self.since,
             "os": {"kind": machine.KIND, "files": machine.FILES, "comfy": COMFY, "home": prereqs.LIST.get("home", ""), "keys": "⌘Q" if machine.MAC else "Alt+F4"},
         }
 
@@ -1293,7 +1299,7 @@ class Studio:
             else:
                 self.save_job(j, state="queued", stage=None)
         while True:
-            r = None if self.paused() else self.db.execute("select * from jobs where state='queued' order by pos limit 1").fetchone()
+            r = None if self.paused() or self.hold else self.db.execute("select * from jobs where state='queued' order by pos limit 1").fetchone()
             if not r:
                 self.wake.clear()
                 await self.wake.wait()
@@ -1651,6 +1657,93 @@ class Studio:
         asyncio.get_running_loop().call_later(0.4, self.over.set)
         return True
 
+    # ---- new versions ------------------------------------------------------------
+    def tell_update(self):
+        self.emit("update", self.updates.view())
+
+    async def watch_updates(self):
+        """Looks a few times a day whether a new version was released, unless that is turned off in About."""
+        while True:
+            if not self.updates.phase and self.updates.view()["auto"]:
+                try:
+                    await asyncio.to_thread(self.updates.look)
+                    self.tell_update()
+                except Exception as e:  # offline, or GitHub is busy: the next look will do
+                    print(f"no look for a new version: {type(e).__name__}: {e}", flush=True)
+            await asyncio.sleep(update.AGAIN)
+
+    async def rpc_update(self, do):
+        u = self.updates
+        if do == "look" and not u.phase:
+            try:
+                await asyncio.to_thread(u.look)
+            except Exception as e:
+                raise Problem(f"GitHub couldn't be asked for the newest version ({getattr(e, 'reason', None) or e}). Check the internet connection and try again.")
+            update.remember(later=None)
+        elif do in ("get", "agree") and u.phase == (None if do == "get" else "asking"):
+            if not u.release or update.GIT:
+                raise Problem("This copy was made with git, so it is updated with git pull." if update.GIT else "There is no newer version.")
+            u.phase, u.error = "getting" if do == "get" else "waiting", None
+            self.installing = asyncio.create_task(self.install(do == "agree"))
+        elif do in ("later", "stop") and u.phase in (None, "asking", "waiting"):
+            if u.phase == "waiting":
+                self.installing.cancel()
+            u.phase, u.error, self.hold = None, None, False
+            self.wake.set()
+            if do == "later":
+                u.later()
+        elif do == "close":
+            update.remember(result=None)
+        elif do in ("auto", "manual"):
+            update.remember(auto=do == "auto")
+        self.tell_update()
+        return u.view()
+
+    async def install(self, agreed):
+        """Fetches the new version, waits until nothing is being made and no window has anything half done, and hands over to the updater. The queue is kept and goes on afterwards."""
+        u = self.updates
+        try:
+            if not agreed:
+                await asyncio.to_thread(u.get)
+                if u.needs["bytes"]:
+                    if (free := shutil.disk_usage(ROOT).free) < u.needs["disk"]:
+                        raise prereqs.Stop(f"Version {u.release['version']} needs about {u.needs['disk'] / 1e9:.0f} GB of disk space for its new parts, and {free / 1e9:.0f} GB is free. Free up some space, then try again.")
+                    u.phase = "asking"
+                    return self.tell_update()
+            u.phase = "waiting"
+            self.tell_update()
+            busy = lambda: self.current or self.making or self.comfy["other"] or self.calls
+            while True:
+                self.hold = True
+                while busy():
+                    await asyncio.sleep(0.5)
+                if await self.windows_saved() and not busy():
+                    break
+                self.hold = False  # someone is in the middle of something, so the next job goes first
+                self.wake.set()
+                await asyncio.sleep(3)
+            u.phase, self.leaving = "leaving", True
+            self.tell_update()  # the windows save once more and wait for the new version
+            await asyncio.to_thread(update.begin, PORT)
+            await self.leave()
+        except Exception as e:
+            u.phase, u.error, self.leaving, self.hold = None, str(e), False, False
+            self.wake.set()
+            self.tell_update()
+
+    async def windows_saved(self):
+        """Every open window saves what was typed last. One where something is half done, such as a recording, says no."""
+        self.answers = []
+        self.emit("pack", None)
+        for _ in range(25):
+            if len(self.answers) >= len(self.sockets):
+                return all(self.answers)
+            await asyncio.sleep(0.2)
+        return False
+
+    async def rpc_packed(self, ok):
+        self.answers.append(bool(ok))
+
     async def rpc_icon(self):
         try:
             return await asyncio.to_thread(machine.add_icon, ROOT)
@@ -1685,7 +1778,7 @@ class Studio:
         return web.json_response({"ok": True})
 
     async def hello(self, request):
-        return web.json_response({"studio": True, "root": str(ROOT), "code": prereqs.CODE, "busy": bool(self.current or self.making), "leaving": self.leaving})
+        return web.json_response({"studio": True, "root": str(ROOT), "code": prereqs.CODE, "busy": bool(self.current or self.making), "leaving": self.leaving, "version": update.VERSION, "since": self.since})
 
     async def socket(self, request):
         if not self.allowed(request):
@@ -1701,6 +1794,8 @@ class Studio:
 
         async def answer(m):
             out = {"id": m.get("id")}
+            counts = m.get("method") not in ("update", "packed")
+            self.calls += counts
             try:
                 fn = getattr(self, f"rpc_{m['method']}", None)
                 if not fn:
@@ -1710,6 +1805,8 @@ class Studio:
                 out["error"] = str(e)
             except Exception as e:
                 out["error"] = f"Unexpected problem: {type(e).__name__}: {e}"
+            finally:
+                self.calls -= counts
             ws.queue.put_nowait(json.dumps(out))
 
         sender = asyncio.create_task(pump())
@@ -1734,7 +1831,7 @@ class Studio:
         await web.TCPSite(runner, "127.0.0.1", PORT).start()
         print(f"studio on http://127.0.0.1:{PORT}", flush=True)
         self.over = asyncio.Event()
-        jobs = [asyncio.create_task(t) for t in (self.watch_comfy(), self.watch_others(), self.watch_computer(), self.watch_idle(), self.worker(), self.over.wait())]
+        jobs = [asyncio.create_task(t) for t in (self.watch_comfy(), self.watch_others(), self.watch_computer(), self.watch_idle(), self.watch_updates(), self.worker(), self.over.wait())]
         done, _ = await asyncio.wait(jobs, return_when=asyncio.FIRST_COMPLETED)
         for t in jobs:
             t.cancel()

@@ -14,11 +14,15 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-import machine
-import prereqs
+import update
+if __name__ == "__main__" and not {"--serve", "--updated"} & set(sys.argv) and update.mend():
+    sys.exit(subprocess.run([sys.executable, *sys.argv]).returncode)  # the files changed after this one was read
+import machine  # noqa: E402
+import prereqs  # noqa: E402
 
 BASE = int(os.environ.get("STUDIO_PORT", 8210))
 APP = "--app" in sys.argv  # started by the Mac app, which shows the page in its own window
+UPDATED = "--updated" in sys.argv  # started by the updater: no message boxes, and the answer is whether the app opened and stayed open
 TYPES = {".html": "text/html; charset=utf-8", ".css": "text/css", ".woff2": "font/woff2", ".png": "image/png"}
 direct = urllib.request.build_opener(urllib.request.ProxyHandler({}))  # this computer talking to itself never goes through a proxy
 
@@ -55,7 +59,15 @@ def start(port, script, *args):
     log = prereqs.DATA / ("launch.log" if script == "launch.py" else "helper.log")
     env = {**os.environ, "PYTHONUTF8": "1", "STUDIO_PORT": str(port), "STUDIO_COMFY_PORT": os.environ.get("STUDIO_COMFY_PORT", str(port + 78))}
     p = machine.detach([machine.python(), "-u", prereqs.HERE / script, *args], log, cwd=prereqs.ROOT, env=env)
-    if wait(lambda: hello(port) or p.poll() is not None, 60) and hello(port):
+    up = wait(lambda: hello(port) or p.poll() is not None, 60) and hello(port)
+    if UPDATED:
+        if up:
+            wait(lambda: p.poll() is not None, 3)
+        elif p.poll() is None:
+            p.kill()
+            return False
+        return p.returncode in (None, 0)  # still open, or closed on purpose. Breaking down gives another number
+    if up:
         return True
     try:
         why = log.read_text(encoding="utf-8", errors="replace").strip().splitlines()[-1]
@@ -91,21 +103,26 @@ def main():
                 direct.open(urllib.request.Request(f"http://127.0.0.1:{port}/stop", data=b"{}", method="POST", headers={"Content-Type": "application/json"}), timeout=5).close()
                 wait(lambda: free(port), 25)
             else:
-                return window and show(port)
+                if window:
+                    show(port)
+                return True
         if free(port):
             break
     else:
-        return machine.say("Every place Drama Studio could use on this computer is taken. Restart the computer and try again.")
+        return None if UPDATED else machine.say("Every place Drama Studio could use on this computer is taken. Restart the computer and try again.")
     ready = start(port, "launch.py", "--serve") if setup or prereqs.missing() else start(port, "engine.py")
     if ready and window:
         show(port)
+    return ready
 
 
 # ---- the setup screen --------------------------------------------------------------------
 class Screen:
     def __init__(self, port):
         self.port = port
+        self.since = time.time()
         self.setup = prereqs.Setup()
+        self.updates = update.Updates()
         self.seen = time.time()
         self.look()
         self.server = ThreadingHTTPServer(("127.0.0.1", port), type("Page", (Page,), {"screen": self}), bind_and_activate=False)
@@ -131,7 +148,7 @@ class Screen:
             self.look()
         blocked = [r["advice"] for r in self.computer if r["state"] == "bad"] if not os.environ.get("STUDIO_ANY_COMPUTER") else []
         return {"state": self.setup.state, "agreed": prereqs.agreed(), "computer": self.computer, "blocked": blocked, "parts": self.parts, "fetch": self.fetch,
-                "missing": not all(p["ok"] for p in self.parts), "root": str(prereqs.ROOT), "terms": {"h3": prereqs.H3_TERMS, "fish": prereqs.FISH_TERMS}, "files": machine.FILES, "kind": machine.KIND}
+                "missing": not all(p["ok"] for p in self.parts), "root": str(prereqs.ROOT), "terms": {"h3": prereqs.H3_TERMS, "fish": prereqs.FISH_TERMS}, "files": machine.FILES, "kind": machine.KIND, "update": self.updates.view(), "since": self.since}
 
     def do(self, action):
         if action == "allow":
@@ -151,11 +168,39 @@ class Screen:
             if lost := prereqs.missing():
                 raise prereqs.Stop(f"Still missing: {', '.join(lost[:3])}.")
             threading.Thread(target=self.hand_over, daemon=True).start()
+        elif action == "update":
+            if not self.updates.release or update.GIT:
+                raise prereqs.Stop("There is no newer version.")
+            if not self.updates.phase:
+                self.updates.phase, self.updates.error = "getting", None
+                threading.Thread(target=self.renew, daemon=True).start()
         elif action == "quit":
             self.setup.pause.set()
             threading.Thread(target=self.server.shutdown, daemon=True).start()
         else:
             raise prereqs.Stop("Unknown request.")
+
+    def look_for_update(self):
+        try:
+            if self.updates.view()["auto"]:
+                self.updates.look()
+        except Exception as e:  # offline, or GitHub is busy
+            print(f"no look for a new version: {type(e).__name__}: {e}", flush=True)
+
+    def renew(self):
+        """Puts a new version in place. A download that is running stops first, and carries on afterwards where it was."""
+        try:
+            self.updates.get()
+            self.setup.pause.set()
+            if self.setup.thread:
+                self.setup.thread.join()
+            update.begin(self.port)
+        except (prereqs.Stop, OSError, subprocess.SubprocessError) as e:
+            self.updates.phase, self.updates.error = None, str(e)
+        else:
+            self.updates.phase = "leaving"
+            time.sleep(1)  # let the page see it
+            self.server.shutdown()
 
     def hand_over(self):
         time.sleep(0.3)  # let the answer reach the page first
@@ -165,6 +210,7 @@ class Screen:
     def serve(self):
         self.next = False
         threading.Thread(target=self.watch, daemon=True).start()
+        threading.Thread(target=self.look_for_update, daemon=True).start()
         self.server.serve_forever(0.3)
         if self.setup.thread:
             self.setup.thread.join(20)
@@ -207,7 +253,7 @@ class Page(BaseHTTPRequestHandler):
             return self.send({"error": "not allowed"}, status=403)
         path = self.path.split("?")[0]
         if path == "/hello":
-            return self.send({"studio": False, "setup": True, "root": str(prereqs.ROOT), "code": prereqs.CODE, "busy": self.screen.busy()})
+            return self.send({"studio": False, "setup": True, "root": str(prereqs.ROOT), "code": prereqs.CODE, "busy": self.screen.busy(), "version": update.VERSION, "since": self.screen.since})
         if path == "/state":
             return self.send(self.screen.view())
         file = prereqs.HERE / ("setup.html" if path == "/" else "icon/icon.png" if path == "/icon.png" else "fonts/" + Path(path).name if path.startswith("/fonts/") else "none")
@@ -235,4 +281,6 @@ if __name__ == "__main__":
     if "--serve" in sys.argv:
         Screen(BASE).serve()
     else:
-        main()
+        opened = main()
+        if UPDATED:
+            sys.exit(0 if opened else 1)

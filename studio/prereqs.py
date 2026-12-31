@@ -477,14 +477,16 @@ class Setup:
         shutil.copyfile(HERE / "nodes" / "studio_preview" / "__init__.py", there / "__init__.py")
 
 
-def tree(z):
-    """The fingerprint Git gives to a whole folder of files, worked out from the zip."""
+def tree(z, crlf=()):
+    """The fingerprint Git gives to a whole folder of files, worked out from the zip. crlf: the kinds of files that Git stores with other line ends than the zip has."""
     root = {}
     for i in z.infolist():
         path = i.filename.split("/")[1:]
         if i.is_dir() or not path:
             continue
         b, mode = z.read(i), i.external_attr >> 16
+        if crlf and path[-1].endswith(crlf):
+            b = b.replace(b"\r\n", b"\n")
         d = root
         for x in path[:-1]:
             d = d.setdefault(x, {})

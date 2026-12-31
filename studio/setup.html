@@ -49,6 +49,7 @@ details{grid-column:2/-1}summary{cursor:pointer;color:var(--dim);font-size:14px;
 <p id="intro">Checking this computer.</p>
 </div></header>
 <main>
+<section id="news" class="card" hidden aria-label="New version"><h2 id="newsHead"></h2><p id="newsText"></p><p id="newsErr" class="err" role="alert" hidden></p><div class="row"><button class="go" id="newsGet">Update now</button><a id="newsMore" target="_blank" rel="noopener">What’s new</a></div></section>
 <section id="allow" class="card" hidden>
 <h2>Before you allow it</h2>
 <p>The app is free. The models that draw and speak belong to their makers, and these are their rules.</p>
@@ -97,7 +98,27 @@ async function open() {
   }
   $("intro").textContent = "The studio is taking too long. Close this window and start Drama Studio again.";
 }
-async function stop() { await act("quit"); closed = true; for (const id of ["allow", "run", "pc", "needs"]) $(id).hidden = true; $("gone").hidden = false; $("h").textContent = "See you later"; $("intro").textContent = "You can close this window."; }
+/* A newer version of the app. The page waits for it at this same address. */
+function news(d) {
+  const u = d.update, r = u.release;
+  $("news").hidden = !r; if (!r) return;
+  $("newsHead").textContent = `Drama Studio ${r.version} is out`;
+  $("newsText").textContent = u.phase ? `Getting version ${r.version}…` : `${r.about} You have ${u.version}. ` + (u.git ? "This copy was made with git: close it, then run git pull in its folder." : "What has been downloaded so far is kept, and so is everything you made.");
+  $("newsErr").textContent = u.error || ""; $("newsErr").hidden = !u.error;
+  $("newsMore").href = r.page; $("newsGet").hidden = u.git; $("newsGet").disabled = !!u.phase;
+  if (u.phase === "leaving") renewing(r.version, d.since);
+}
+async function renewing(version, was) {
+  moving = true; for (const id of ["news", "allow", "run", "pc", "needs"]) $(id).hidden = true;
+  $("h").textContent = `Putting version ${version} in place`; $("intro").textContent = "It opens by itself in a moment.";
+  for (let i = 0; i < 600; i++) {
+    await new Promise(r => setTimeout(r, 700));
+    try { const h = await (await fetch("/hello")).json(); if (h.since !== was && !h.leaving) return location.reload(); } catch {}
+  }
+  $("intro").textContent = "It is taking too long. Close this window and start Drama Studio again.";
+}
+$("newsGet").onclick = async () => { $("newsGet").disabled = true; await act("update"); await look(); };
+async function stop() { await act("quit"); closed = true; for (const id of ["news", "allow", "run", "pc", "needs"]) $(id).hidden = true; $("gone").hidden = false; $("h").textContent = "See you later"; $("intro").textContent = "You can close this window."; }
 
 function bar(id, part) {
   const b = $(id), busy = part == null; b.classList.toggle("busy", busy);
@@ -107,11 +128,13 @@ function bar(id, part) {
 function once(key, value, fn) { const v = JSON.stringify(value); if (drawn[key] !== v) { drawn[key] = v; fn(); } }
 
 function show(d) {
+  news(d);
   const s = d.state, going = s.phase === "working", todo = d.fetch.bytes, ready = d.agreed && !d.missing && !going;
   $("allow").hidden = d.agreed; $("run").hidden = !d.agreed; $("pc").hidden = $("needs").hidden = false;
   $("h3").href = d.terms.h3; $("fish").href = d.terms.fish;
-  $("h").textContent = ready ? "Your studio is ready" : going ? "Setting up your studio" : "Set up your studio";
-  $("intro").replaceChildren(...ready ? ["Everything is here and checked."] : ["The first start downloads what the app needs. Everything goes into this one folder, and nothing else on this computer changes: ", make("code", {textContent: d.root})]);
+  const more = d.update.result?.ok && d.update.result.to === d.update.version && !ready;  // an update brought new parts
+  $("h").textContent = more ? "Finish the update" : ready ? "Your studio is ready" : going ? "Setting up your studio" : "Set up your studio";
+  $("intro").replaceChildren(...more ? [`Version ${d.update.version} needs some new parts. Everything you made is still here, and the studio opens again once they have arrived.`] : ready ? ["Everything is here and checked."] : ["The first start downloads what the app needs. Everything goes into this one folder, and nothing else on this computer changes: ", make("code", {textContent: d.root})]);
   const pct = s.total ? s.done / s.total : 0, begun = going || s.phase === "paused" || s.phase === "failed";
   $("run").classList.toggle("calm", !going);
   $("what").textContent = ready ? "All set" : s.phase === "paused" ? "Paused" : s.phase === "failed" ? "Stopped" : going ? s.total ? "Downloading prerequisites" : "Checking what is here" : "Download prerequisites";

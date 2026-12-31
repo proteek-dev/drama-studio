@@ -4,7 +4,7 @@
 
 Turn manga panels into an animated drama, on your own computer. Drop in a manga page or a character sheet and the app plans the title, episode, shots, characters and voices from it, or plan them yourself. Then watch each panel become a moving shot with speech and matching lips. You can also explain a shot out loud, and tell the app what to do. Then play or save a whole episode as one video.
 
-It is free and needs no account. After the first setup it works offline, and your pictures and stories never leave your computer.
+It is free and needs no account. After the first setup it works offline, and your pictures and stories never leave your computer. When you are online, it only asks GitHub whether a newer version was released.
 
 > [!IMPORTANT]
 > **Not for use in the European Union, the United Kingdom, South Korea or the United States.** The video model, MiniMax H3, isn't licensed there, and that includes showing the videos it makes. The voice model is for **non-commercial use only**. See [the rules](NOTICE.md).
@@ -80,7 +80,20 @@ On the Mac mini M6 that it was built on, a 3 second shot takes about 5 minutes a
 
 ## Update it
 
-Download the new ZIP and copy its files over the old folder, or run `git pull`. Your work and the models stay where they are, and the setup downloads only what changed.
+When a new version is released, a notice appears at the top of the app. Press **Update now**, or **Later**: then it stays quiet for three days, and you can update any time in **About**. Nothing is updated without your press.
+
+- **Your work stays.** An update replaces only the app's own files, about 1 MB. It never writes to your titles, clips, voices, queue or models.
+- **It waits for you.** A render that is running finishes first, and so does anything you are in the middle of. The rest of the queue goes on in the new version.
+- **It goes back by itself.** If the new version doesn't open, the earlier one returns with everything as it was.
+- **It tells you first** if the new version needs large downloads.
+
+The app asks GitHub for the newest version when it opens and every six hours. That sends nothing about you or your work, and you can turn it off in **About**.
+
+**From version 1.0.0**, which has no notice yet, or to do it by hand: quit Drama Studio, then download the new ZIP and unzip it.
+
+- **Mac:** don't drag the files over in Finder. Its **Replace** button deletes the old `studio` folder, and your work is in there. Open Terminal instead, type `ditto` and a space, drag the new folder into the window, then the old one, and press Return. That adds the new files and leaves the rest alone.
+- **Windows:** copy everything inside the new folder into the old one, and choose **Replace the files in the destination**.
+- **If you used `git clone`:** run `git pull`.
 
 Your work is in `studio/data` and `ComfyUI/output/studio`. Copy those two folders to back it up.
 
@@ -102,8 +115,22 @@ Your work is in `studio/data` and `ComfyUI/output/studio`. Copy those two folder
 - `studio/listen.py` writes down what is said, with Whisper. `studio/command.py` decides what a command means, by rules and without a model, and `studio/reader.py` turns an explanation into a plan. `studio/choices.py` holds the lists of voices and moods.
 - On a Mac the studio is shown by a small app of its own, [`studio/mac/window.swift`](studio/mac/window.swift). `studio/mac/window` is that file, built, so users need no developer tools. After changing it, build it again with the command at its top. On Windows the studio opens as an app window of Chrome, Edge or Brave.
 - [`requirements.txt`](requirements.txt) lists what the app is built on, and [`requirements/`](requirements) the exact versions for each system. After changing them, run `python tools/make_prerequisites.py`.
-- `python tests/test_downloads.py` tests the downloader, and `tests/test_voice.py` the voice commands and lists. `tests/test_reading.py`, run with the app's own Python, tests how a picture or an explanation becomes a plan. `tests/first_run.py` plays through a new user's first day. GitHub runs all four on a fresh Windows machine for every change, without the video model. The Mac is tested by hand.
+- `python tests/test_downloads.py` tests the downloader, and `tests/test_voice.py` the voice commands and lists. `tests/test_reading.py`, run with the app's own Python, tests how a picture or an explanation becomes a plan. `tests/test_update.py` puts pretend releases in place in a temporary folder. `tests/first_run.py` plays through a new user's first day. GitHub runs all five on a fresh Windows machine for every change, without the video model. The Mac is tested by hand.
+- `studio/update.py` finds and installs new versions. See below for how to release one.
 - The app listens only on your own computer (127.0.0.1) and refuses requests from other websites.
+
+### Release an update
+
+Pushing to `main` tells nobody. People get the notice only when a release is published:
+
+1. Put the new number in [`studio/version.txt`](studio/version.txt), such as `1.2.0`, merge to `main`, and wait for the check to pass.
+2. On GitHub, open **Releases**, then **Draft a new release**. Create the tag `v1.2.0` on `main`.
+3. Write the notes. Their first paragraph is shown in the notice, so say there what is new, in a sentence or two.
+4. Keep **Set as the latest release** ticked and press **Publish release**.
+
+A draft, a pre-release, a release that isn't the latest, and a tag that isn't a plain number such as `v1.2.0` are not offered to anyone. The app installs the source code of the tag, so nothing needs to be attached.
+
+An update is installed by the version before it. Keep `--needs` and `--apply` in `studio/update.py`, and `--updated` in `studio/launch.py`, working the way they do now.
 
 ## Licence
 

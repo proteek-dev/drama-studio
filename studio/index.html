@@ -98,6 +98,7 @@ nav .foot{margin-top:auto;position:sticky;bottom:-14px;background:var(--side);pa
 .how{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:22px clamp(24px,3vw,44px);counter-reset:n}.how>li{counter-increment:n;border-top:3px solid var(--ink);padding:14px 0 0 52px;position:relative;display:grid;gap:4px;align-content:start;justify-items:start}.how button,.how .btn{margin-top:8px}[id^=about-]{scroll-margin-top:16px}.how>li::before{content:counter(n);font-family:var(--display);font-size:32px;line-height:1;color:var(--pencil);position:absolute;left:0;top:14px}
 .guide{display:grid}.guide>section{display:grid;grid-template-columns:minmax(130px,200px) minmax(0,1fr);gap:10px clamp(16px,3vw,44px);border-top:3px solid var(--ink);padding:18px 0 22px}.guide dl{margin:0;display:grid;gap:12px;max-width:74ch}.guide dt{font-weight:700}.guide dd{margin:0}
 .times{display:grid;gap:8px;max-width:760px}.times li{display:grid;grid-template-columns:104px minmax(0,1fr) 76px;gap:12px;align-items:center}.times .bar{height:14px;color:var(--line)}
+#news{background:var(--wash);border-bottom:3px solid var(--line);padding:14px clamp(16px,3.4vw,48px)}#news>div{max-width:1244px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center}#news .sec{flex:1 1 380px;gap:4px}#news code{font-size:15px;background:var(--bg);padding:2px 6px;border-radius:4px}nav .count.new{background:#6bb0f7;color:#14141a}
 .note{background:var(--wash);padding:10px 14px;border-radius:4px}.err{color:var(--bad);font-weight:500}
 .crumb{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:15px;align-items:center}.crumb a{color:var(--dim)}
 table{border-collapse:collapse;font-size:14px;width:100%;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:5px 10px 5px 0;border-top:1px solid var(--rule)}summary{cursor:pointer;min-height:32px;font-size:14px;color:var(--dim)}
@@ -128,7 +129,7 @@ nav{flex-direction:row;overflow-x:auto;padding:8px;position:sticky;top:0;z-index
 {
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-const S = { items: new Map(), jobs: new Map(), sys: [], apps: [], comfy: {}, paused: false, preview: null, films: {}, root: '', os: { kind: 'computer', files: 'the folder' }, choices: { gender: [], age: [], sound: [], role: [], mood: [], says: {} }, pre: null };
+const S = { items: new Map(), jobs: new Map(), sys: [], apps: [], comfy: {}, paused: false, preview: null, films: {}, root: '', os: { kind: 'computer', files: 'the folder' }, choices: { gender: [], age: [], sound: [], role: [], mood: [], says: {} }, pre: null, update: null };
 let link = null, seq = 0;
 const waits = new Map(), pending = new Map(), inflight = new Map();
 
@@ -152,14 +153,17 @@ function receive(text) {
   else if (m.event === 'preview') { S.preview = d; strip(d); }
   else if (m.event === 'film') { if (d.of) S.films[d.id] = d; else delete S.films[d.id]; filmWait(); }
   else if (m.event === 'ready') return load();
+  else if (m.event === 'pack') return pack();
+  else if (m.event === 'update') { S.update = d; if (d.phase === 'leaving') return renewing(); }
   else if (m.event in S) S[m.event] = d;
   render();
 }
 async function load() {
   try {
     const s = await call('state');
+    if (S.code && S.code !== s.code) { await flush(); return location.reload(); }  // the app was updated while this window was open
     S.items = new Map(); s.items.forEach(put); S.jobs = new Map(s.jobs.map(j => [j.id, j]));
-    Object.assign(S, { sys: s.sys, apps: s.apps, comfy: s.comfy, paused: s.paused, preview: s.preview, films: s.films || {}, root: s.root, os: s.os, choices: s.choices });
+    Object.assign(S, { sys: s.sys, apps: s.apps, comfy: s.comfy, paused: s.paused, preview: s.preview, films: s.films || {}, root: s.root, os: s.os, choices: s.choices, update: s.update, code: s.code, since: s.since });
     if (s.preview) strip(s.preview);
     $('#gate').hidden = true; $('#app').hidden = false; tries = 0; render(); flush();
   } catch (e) { gate(e.message, [['Try again', connect]]); }
@@ -464,7 +468,8 @@ const views = {
       </div>
       <h2 id="about-app">The app on this ${S.os.kind}</h2><section class="sec"><p>Close the window whenever you like: a render that has started carries on. With nothing left to do, the studio stops by itself after 10 minutes and frees the memory.</p>
         <ul class="pre">${(S.pre || []).map(p => `<li>${st(p.ok ? 'ok' : 'crit', p.name)}<span class="dim">${esc(p.found)}</span></li>`).join('')}</ul>
-        <div class="row"><button data-do="setup">Check and repair prerequisites</button><button data-do="icon">Add a Drama Studio icon</button><button data-do="quit">Quit Drama Studio</button></div></section>
+        ${S.update ? `<h3 id="about-version">Version ${esc(S.update.version)}</h3><p>${S.update.auto ? 'A few times a day the app asks GitHub whether a newer version was released.' : 'The app doesn’t look for new versions by itself.'} Looking sends nothing about you or your work, and you always choose whether to update.</p><div class="row"><button data-do="update" data-step="look">Look for a new version</button><button class="quiet" data-do="update" data-step="${S.update.auto ? 'manual' : 'auto'}">${S.update.auto ? 'Don’t look by itself' : 'Look by itself again'}</button></div>` : ''}
+        <h3>Repair, icon and closing</h3><div class="row"><button data-do="setup">Check and repair prerequisites</button><button data-do="icon">Add a Drama Studio icon</button><button data-do="quit">Quit Drama Studio</button></div></section>
       <h2 id="about-help">If something goes wrong</h2><div class="guide">
         ${part('Fixes', [['The lips don\'t match the voice', 'That take was drawn before the line was spoken or changed. Render another take. It also helps if the face is clear in the panel and the speaker is chosen under Who is in it.'], ['The movement is stiff', 'Set Movement to Action, make the shot at least 3 seconds, and write strong verbs: lunges, spins, slams, leaps. Say what the camera does too.'], ['A render failed or ran out of memory', 'Close other apps, browser tabs first. Then try a shorter length or Draft size and press Try again.'], ['The app doesn’t hear you', S.os.kind === 'Mac' ? 'Allow it in System Settings, Privacy & Security, Microphone, then open Drama Studio again. Check the input in Sound settings too.' : 'Allow the microphone with the icon beside the address, or in Windows Settings, Privacy & security, Microphone. Check the input in Sound settings too.'], ['A voice line will not start', 'Give the character a voice in Characters. If that voice came from a recording, type its exact words.'], ['The queue is not moving', 'Check that it is not paused. Renders started in ComfyUI itself also run first.'], ['Something is missing or damaged', 'Press Check and repair prerequisites, just above. It checks every part and downloads only what is missing.'], ['The clip changed the drawing', 'Make each look match the panel, and use shorter, simpler action.'], ['The app stopped answering', 'It reconnects by itself. If it does not, close the window and start Drama Studio again. A render already running carries on.']])}
       </div><p class="dim">Powered by MiniMax H3. Built with Fish Audio. Rendered by ComfyUI. Sharpened by SeedVR2. Pictures read by Qwen3.5. Speech understood by Whisper.</p></div>`;
@@ -485,13 +490,40 @@ function line(l, cast) {
   return `<li id="ln-${l.id}"><div class="grid">${choose(l, 'character', 'Who', [['', 'Choose'], ...cast.map(c => [c.id, c.data.name || 'Unnamed'])], '')}<div class="f">${pickOne(l, 'mood', 'Mood', S.choices.mood, ['', 'As it comes'], ['*', 'In your own words…'], byHand ? '*' : mood)}${byHand ? `<input id="${l.id}-own" data-id="${l.id}" data-f="mood" value="${esc(d.mood)}" placeholder="like someone hiding a secret" aria-label="The mood in your own words" autocomplete="off">` : ''}</div>${choose(l, 'off', 'Speaker', [['', 'Seen speaking'], ['1', 'Off screen, or thinking']], '')}${choose(l, 'wait', 'Pause before it', [['', 'None'], ...[.5, 1, 1.5, 2, 2.5, 3, 4].map(n => [n, `${n} second${n === 1 ? '' : 's'}`])], '')}</div>${field(l, 'text', 'Line', { area: 1 })}
     <div class="row"><button data-do="speak" data-id="${l.id}"${busy || !d.text?.trim() ? ' disabled' : ''}>${busy ? (j.state === 'queued' ? 'Queued' : 'Speaking…') : d.audio ? 'Speak it again' : 'Speak it'}</button>${d.audio ? `${playBtn(d.audio)}<button class="quiet" data-do="reveal" data-path="${esc(d.audio)}">Show in ${S.os.files}</button>` : ''}${remove(l.id, 'Remove')}</div>${d.audio && (d.spoken !== d.text || (d.spokenMood ?? d.mood ?? '') !== (d.mood || '').trim()) ? '<small>The words or the mood have changed since this was spoken. It is spoken again before the next render.</small>' : ''}${j?.state === 'failed' ? `<p class="err">${esc(j.error)}</p>` : ''}</li>`;
 }
+// ---- new versions ----
+let working = 0, typed = 0;  // buttons and dropped files that are still being worked on, and when something was last typed
+addEventListener('input', () => { typed = Date.now(); }, true);
+const halfDone = () => T ? 'you close the voice panel' : chosen.length ? 'you start or remove the pictures you chose' : $('#new-title')?.value.trim() ? 'you add the title you typed, or clear it' : F.id ? 'you close the player' : '';
+async function pack() {  // the studio asks whether this window can close for an update
+  const not = halfDone() || working || Date.now() - typed < 4000; if (!not) await flush();
+  call('packed', { ok: !not && !pending.size }).catch(() => 0);
+}
+async function renewing() {
+  if (leaving) return; leaving = true; const was = S.since; await flush(); closeFilm();
+  gate(`Version ${S.update.release.version} is being put in place. Your work is saved, and the studio opens again by itself in a moment.`);
+  for (let i = 0; i < 600; i++) { await new Promise(r => setTimeout(r, 700)); const h = await hello(); if (h && h.since !== was && !h.leaving) return location.reload(); }
+  gate('The studio didn’t open again. Close this window and start Drama Studio again: your work is saved.');
+}
+const news = cur => {
+  const u = S.update, r = u?.release, done = u?.result, box = (h, p, acts) => `<section id="news" aria-label="New version"><div><div class="sec" role="status"><h3>${h}</h3>${p ? `<p>${p}</p>` : ''}${u.error ? `<p class="err">${esc(u.error)}</p>` : ''}</div><div class="row">${acts}</div></div></section>`;
+  const b = (d, t, c = '') => `<button data-do="update" data-step="${d}"${c && ` class="${c}"`}>${t}</button>`, more = page => page ? `<a class="btn" href="${esc(page)}" target="_blank" rel="noopener">What’s new</a>` : '';
+  if (!u) return '';
+  if (u.phase === 'getting') return box(`Getting version ${esc(r.version)}`, 'You can go on working.', '');
+  if (u.phase === 'asking') return box(`Version ${esc(r.version)} needs ${gigs(u.needs.bytes)} of new parts`, 'It downloads them after the update. The studio opens again once they are here. You can pause the download, and everything you made stays.', b('agree', 'Update now', 'go') + b('later', 'Later'));
+  if (u.phase === 'waiting') { const j = running(), half = halfDone(); return box(`Version ${esc(r.version)} is ready`, `It is put in place as soon as ${j ? `“${esc(j.label)}” is done` : half || 'nothing is being made'}. ${waiting().length ? 'The rest of the queue goes on afterwards.' : ''}`, b('stop', 'Don’t update now')); }
+  if (done && !(done.ok && r && !u.later)) return done.ok ? box(`Drama Studio is now version ${esc(done.to)}`, 'Everything you made is still here.', more(done.page) + b('close', 'OK', 'go'))
+    : box(`The update to version ${esc(done.to)} didn’t work`, `Version ${esc(done.from)} is back, and everything you made is still here. ${esc(done.why)}`, b('close', 'OK', 'go'));
+  if (!r || u.later && cur.view !== 'about') return '';
+  return box(`Drama Studio ${esc(r.version)} is out`, `${esc(r.about)} ${u.git ? 'This copy was made with git: quit Drama Studio, then run <code>git pull</code> in its folder.' : `You have ${esc(u.version)}. Your titles, clips, voices, queue and models stay as they are.`}`, (u.git ? '' : b('get', 'Update now', 'go')) + (u.later ? '' : b('later', 'Later')) + more(r.page));
+};
+const gigs = n => n >= 1e9 ? `${(n / 1e9).toFixed(1)} GB` : `${Math.max(1, Math.round(n / 1e6))} MB`;
 function navHtml(cur) {
   const n = waiting().length + (running() ? 1 : 0), m = S.sys.at(-1), here = h => location.hash === h || (h === '#studio' && cur.view === 'studio') ? ' aria-current="page"' : '';
   const open = cur.title;
   return `<div class="brand">Drama Studio</div><button class="say" id="say" data-do="talk" title="Say what you want to do">${MIC}Speak <kbd>${S.os.kind === 'Mac' ? '⌘K' : 'Ctrl+K'}</kbd></button><a href="#studio"${here('#studio')}>Rendering${n ? `<span class="count">${n}</span>` : ''}</a><a href="#voices"${here('#voices')}>Voices</a><div class="head">Titles</div>
     ${list('title').map(t => `<div class="nr" id="nr-${t.id}"><a id="nt-${t.id}" href="#title-${t.id}"${here(`#title-${t.id}`)}>${esc(t.data.name || 'Untitled')}</a>${icons(t)}</div>${open === t.id ? `${list('episode', t.id).map((e, i) => `<div class="nr" id="nr-${e.id}"><a class="sub" id="ne-${e.id}" href="#episode-${e.id}"${here(`#episode-${e.id}`) || (cur.episode === e.id ? ' aria-current="true"' : '')}>${i + 1}. ${esc(e.data.name || 'Untitled')}</a>${icons(e)}</div>`).join('')}<a class="sub" id="nc-${t.id}" href="#characters-${t.id}"${here(`#characters-${t.id}`)}>Characters</a>` : ''}`).join('')}
     <button data-do="add" data-kind="title">+ Add title</button>
-    <div class="foot"><div class="mac"><div>GPU ${m?.gpu ?? '–'}%<div class="bar"><i style="width:${m?.gpu || 0}%"></i></div></div><div>Memory ${m ? `${gb(m.used)} GB` : '–'}<div class="bar"><i style="width:${m ? m.used / m.total * 100 : 0}%"></i></div></div></div><a href="#about"${here('#about')}>About</a></div>`;
+    <div class="foot"><div class="mac"><div>GPU ${m?.gpu ?? '–'}%<div class="bar"><i style="width:${m?.gpu || 0}%"></i></div></div><div>Memory ${m ? `${gb(m.used)} GB` : '–'}<div class="bar"><i style="width:${m ? m.used / m.total * 100 : 0}%"></i></div></div></div><a href="#about"${here('#about')}>About${S.update?.release ? '<span class="count new">Update</span>' : ''}</a></div>`;
 }
 
 // ---- drawing: change only what differs, so typing, playback and focus survive ----
@@ -522,7 +554,7 @@ const render = () => { if (!due && !$('#app').hidden) due = requestAnimationFram
 function paint() {
   cancelAnimationFrame(due); due = 0;
   const cur = where(), tpl = document.createElement('template');
-  tpl.innerHTML = `<main id="main">${views[cur.view](cur.it)}</main>`; morph($('#main'), tpl.content.firstChild);
+  tpl.innerHTML = `<main id="main">${news(cur)}${views[cur.view](cur.it)}</main>`; morph($('#main'), tpl.content.firstChild);
   tpl.innerHTML = `<nav aria-label="Studio" id="nav">${navHtml(cur)}</nav>`; morph($('#nav'), tpl.content.firstChild);
   if (menu && !get(menu)) closeMenu();
   hydrate(); charts();
@@ -660,11 +692,17 @@ const doing = {
     for (let i = 0; i < 90; i++) { await new Promise(r => setTimeout(r, 700)); if ((await hello())?.setup) return location.reload(); }
     gate('The setup screen didn’t open. Start Drama Studio again.');
   },
+  async update(d) {
+    const u = await act('update', { do: d.step }); if (!u) return; S.update = u; render();
+    if (d.step === 'look' && !u.release) toast(`You have the newest version, ${u.version}.`);
+    if (d.step === 'look' && u.release) { $('#main').scrollTop = 0; scrollTo(0, 0); }  // the notice is at the top
+    if (d.step === 'later') toast('You can update later in About.');
+  },
   async quit() { if (await act('quit') !== null) { leaving = true; gate('Drama Studio is closed. You can close this window.'); window.webkit?.messageHandlers?.studio?.postMessage('quit'); } },
   jump(d) { document.getElementById(d.to).scrollIntoView({ behavior: still.matches ? 'auto' : 'smooth' }); },
   async play(d) { if (playing === d.path) return player.pause(); try { player.src = await media(d.path); await player.play(); playing = d.path; render(); } catch (e) { toast(`Couldn't play that: ${e.message}`); } },
 };
-document.addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (!b || b.disabled) return; if (b.closest('#more')) closeMenu(true); doing[b.dataset.do]({ ...b.dataset }); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (!b || b.disabled) return; if (b.closest('#more')) closeMenu(true); const n = +!/^(talk|explain|dictate)/.test(b.dataset.do); working += n; (async () => doing[b.dataset.do]({ ...b.dataset }))().finally(() => working -= n); });  // the voice panel counts by itself, for as long as it is open
 document.addEventListener('pointerdown', e => { if (menu && !e.target.closest('#more,[data-do=more]')) closeMenu(); });
 document.addEventListener('keydown', e => {
   if (!menu) return;
@@ -684,6 +722,7 @@ function chose(id, f, v) {
 }
 const b64 = file => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result.slice(r.result.indexOf(',') + 1)); r.onerror = () => no(new Error(`${file.name} couldn't be read.`)); r.readAsDataURL(file); });
 async function take(kind, id, files) {
+  working++;
   try {
     if (kind === 'recording') return files[0] && await act('recording', { id, b64: await b64(files[0]) });
     const pics = files.filter(f => f.type.startsWith('image/')); if (!pics.length) return files.length && toast('Those files aren\'t pictures.');
@@ -702,7 +741,7 @@ async function take(kind, id, files) {
       if (s && !await act('image', { id: s.id, b64: await b64(f) })) return act('remove', { id: s.id });
     }
     toast(`${plural(n, 'panel')} added.`);
-  } catch (e) { toast(e.message); }
+  } catch (e) { toast(e.message); } finally { working--; }
 }
 let over = null; const lift = z => { if (over !== z) { over?.classList.remove('over'); over = z; over?.classList.add('over'); } };
 document.addEventListener('dragover', e => { if (!e.dataTransfer?.types.includes('Files')) return; e.preventDefault(); lift(e.target.closest('[data-drop]')); });

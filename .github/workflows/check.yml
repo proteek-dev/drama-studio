@@ -35,6 +35,8 @@ jobs:
         run: runtime\python\python.exe tests/first_run.py
       - name: Picture reading tests (they need the libraries that the first day installs)
         run: runtime\python\python.exe tests/test_reading.py
+      - name: Update tests (a pretend release, put in place during a pretend render)
+        run: runtime\python\python.exe tests/test_update.py
       - name: Start again, once more while it is open, and from the icon
         run: |
           runtime\python\python.exe studio/launch.py --no-window
