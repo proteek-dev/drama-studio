@@ -34,6 +34,7 @@ from PIL import Image, ImageOps
 
 import machine
 import prereqs
+import reader
 from film import GAP, LEAD, TAIL  # voices start at the same moments in a clip and in the joined film
 
 HERE = Path(__file__).resolve().parent
@@ -65,6 +66,7 @@ STAGES = {
     "VAEDecode": "Developing the picture", "VAEDecodeAudio": "Making the sound", "SaveVideo": "Saving the clip",
     "LoadVideo": "Reading the clip", "VAEEncodeTiled": "Reading the clip", "UNETLoader": "Loading SeedVR2",
     "KSampler": "Sharpening", "VAEDecodeTiled": "Developing the picture", "CreateVideo": "Saving the clip",
+    "StudioReaderLoader": "Loading the picture reader", "TextGenerateV2": "Reading the picture",
 }
 
 
@@ -103,7 +105,7 @@ def rel(p):
 
 class Studio:
     def __init__(self):
-        for d in ("panels", "voices", "lines", "posters", "films"):
+        for d in ("panels", "voices", "lines", "posters", "films", "uploads"):
             (DATA / d).mkdir(parents=True, exist_ok=True)
         self.db = sqlite3.connect(DATA / "studio.db")
         self.db.row_factory = sqlite3.Row
@@ -123,6 +125,10 @@ class Studio:
         self.db.commit()
         for f in (DATA / "films").glob("*.part.mp4"):  # a film that was cut off when the helper last stopped
             f.unlink()
+        wanted = " ".join(r["info"] for r in self.db.execute("select info from jobs where kind='read' and state in ('queued','running','failed')"))
+        for f in (DATA / "uploads").iterdir():  # pictures that were read, or whose reading was called off
+            if f.stem not in wanted:
+                f.unlink(missing_ok=True)
         self.films = {}  # being made now: item id -> {"done": shots, "of": shots}
         self.making = {}
         self.film_turn = asyncio.Semaphore(1)
@@ -139,6 +145,7 @@ class Studio:
         self.cancel_now = False
         self.finished = {}
         self.steps = []
+        self.asked = set()
 
     # ---- storage -------------------------------------------------------
     def item(self, id, deleted=False):
@@ -260,8 +267,8 @@ class Studio:
             self.emit("item", self.item(sib[i]["id"]))
             self.emit("item", self.item(sib[k]["id"]))
 
-    async def rpc_image(self, id, b64):
-        self.item(id)
+    @staticmethod
+    def picture(b64):
         try:
             im = ImageOps.exif_transpose(Image.open(io.BytesIO(base64.b64decode(b64))))
             im.load()
@@ -270,7 +277,15 @@ class Studio:
         if im.mode in ("RGBA", "LA", "P"):
             im = im.convert("RGBA")
             im = Image.alpha_composite(Image.new("RGBA", im.size, "white"), im)
-        im = im.convert("RGB")
+        return im.convert("RGB")
+
+    async def rpc_image(self, id, b64):
+        self.item(id)
+        return self.keep_picture(id, self.picture(b64))
+
+    def keep_picture(self, id, im):
+        """Saves a picture as the panel of a shot or the portrait of a character."""
+        im = im.copy()
         im.thumbnail((2000, 2000))
         name = f"{id}-{int(time.time() * 1000)}"
         full, small = DATA / "panels" / f"{name}.png", DATA / "panels" / f"{name}.jpg"
@@ -481,6 +496,231 @@ class Studio:
         for x in shots:
             await self.rpc_draw(x)
         return title
+
+    # ---- a plan from pictures ----------------------------------------------
+    async def rpc_upload(self, b64):
+        """Takes in one picture that will be read. The answer is the name to give to rpc_read."""
+        im = self.picture(b64)
+        if min(im.size) < 64:
+            raise Problem("That picture is too small to read. Use one that is at least a few hundred pixels wide.")
+        k = min(1, 3000 / min(im.size), 16000 / max(im.size))
+        if k < 1:
+            im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
+        name = uuid.uuid4().hex[:12]
+        await asyncio.to_thread(im.save, DATA / "uploads" / f"{name}.png", compress_level=1)
+        im.thumbnail((720, 720))
+        im.save(DATA / "uploads" / f"{name}.jpg", quality=88)
+        return name
+
+    async def rpc_read(self, pictures, into=""):
+        """Reads uploaded pictures and plans from them. into: a title, "new" for a new one, or nothing to let the characters decide."""
+        files = [DATA / "uploads" / f"{p}.png" for p in pictures if re.fullmatch(r"[0-9a-f]{12}", str(p))]
+        if not files or len(files) != len(pictures) or not all(f.is_file() for f in files):
+            raise Problem("Those pictures are no longer here. Add them again.")
+        if len(files) > reader.MAX_PICTURES:
+            raise Problem(f"Add up to {reader.MAX_PICTURES} pictures at a time.")
+        if into and into != "new":
+            self.item(into)
+        with Image.open(files[0].with_suffix(".jpg")) as im:
+            w, h = im.size
+        n = len(files)
+        j = self.queue("read", pictures[0], label="Your picture" if n == 1 else f"Your {n} pictures", where="From pictures", pictures=pictures, into=into, w=w, h=h, poster=rel(files[0].with_suffix(".jpg")), usual=100 * n)
+        # someone is waiting for this, and it is short: it goes before the renders in the queue, after other pictures
+        waiting = [r["pos"] for r in self.db.execute("select pos from jobs where state='queued' and id!=? order by pos", (j["id"],))]
+        reads = [r["pos"] for r in self.db.execute("select pos from jobs where state='queued' and kind='read' and id!=?", (j["id"],))]
+        if waiting and j["state"] == "queued":
+            after = max(reads, default=waiting[0] - 1)
+            self.save_job(j, pos=(after + next((p for p in waiting if p > after), after + 1)) / 2)
+        return j
+
+    async def ask(self, j, questions):
+        """Puts questions about pictures to the picture model, all in one go so it is loaded once. An answer that can't be used is asked for once more; after that it is None.
+        A question: {"stage": shown meanwhile, "words", "pictures", "check": turns the answer into what is needed or raises reader.Unreadable}"""
+        out = [None] * len(questions)
+        for again in (False, True):
+            if self.cancel_now:
+                raise Cancelled()
+            todo = [i for i, a in enumerate(out) if a is None]
+            if not todo:
+                break
+            g = {"1": {"class_type": "StudioReaderLoader", "inputs": {"name": reader.MODEL}}}
+            for i in todo:
+                q = questions[i]
+                ask = {"clip": ["1", 0], "prompt": q["words"], "system_prompt": reader.RULES, "max_length": reader.LONGEST, "thinking": False, "use_default_template": True, "mtp": "auto", "sampling_mode": "off"}
+                if again:
+                    ask |= {"sampling_mode": "on", "sampling_mode.temperature": 0.6, "sampling_mode.top_k": 20, "sampling_mode.top_p": 0.9, "sampling_mode.min_p": 0.0,
+                            "sampling_mode.repetition_penalty": 1.05, "sampling_mode.presence_penalty": 0.0, "sampling_mode.seed": random.randrange(2**32)}
+                for k, im in enumerate(q["pictures"], 1):
+                    file = f"studio_{j['id']}.{i}-{k}.png"
+                    await asyncio.to_thread(im.save, COMFY_DIR / "input" / file)
+                    g[f"p{i}-{k}"] = {"class_type": "LoadImage", "inputs": {"image": file}, "_meta": {"stage": None}}
+                    ask[f"images.image{k}"] = [f"p{i}-{k}", 0]
+                g[f"q{i}"] = {"class_type": "TextGenerateV2", "inputs": ask, "_meta": {"stage": q["stage"]}}
+                g[f"a{i}"] = {"class_type": "PreviewAny", "inputs": {"source": [f"q{i}", 0]}}
+            said = await self.comfy_run(j, g, "words")
+            for i in todo:
+                try:
+                    out[i] = questions[i]["check"](said.get(f"a{i}", ""))
+                except reader.Unreadable:
+                    print(f"an answer about a picture could not be used: {said.get(f'a{i}', '')[:400]!r}", flush=True)
+        return out
+
+    def familiar(self, into):
+        """Characters that may turn up in the pictures: those of the chosen title, or else the ones added last anywhere."""
+        if into == "new":
+            return {}
+        rows = self.children(into, "character") if into else [self.row(r) for r in self.db.execute("select * from items where kind='character' and deleted=0 order by rowid desc limit 12")]
+        rows = [c for c in rows if self.exists(c["parent"]) and (c["data"].get("name") or c["data"].get("look"))]
+        return {f"K{n}": c for n, c in enumerate(rows[:12], 1)}
+
+    async def do_read(self, j, _):
+        """One look at each whole picture for the story and the people, then one look at each panel for its shot. Nothing is added to the plan before everything has been read."""
+        known = self.familiar(j.get("into"))
+        cast, story, shots, sheets, posed, skipped = {}, {}, [], [], set(), 0
+        many = len(j["pictures"]) > 1
+        for n, name in enumerate(j["pictures"], 1):
+            with Image.open(DATA / "uploads" / f"{name}.png") as f:
+                im = f.convert("RGB")
+            nth = f" {n} of {len(j['pictures'])}" if many else ""
+            old = [(k, c["data"].get("name") or "", c["data"].get("look") or "", self.portrait_of(c)) for k, c in known.items()]
+            old += [(c["key"], c["name"], c["look"], c.get("face")) for c in cast.values() if c["key"] not in known]
+            faces = [k for k in old if k[3]][:reader.MAX_FACES]
+            old = [(*k[:3], k in faces) for k in old]
+            view, true = reader.whole(im)
+            found, = await self.ask(j, [{"stage": f"Looking at picture{nth}" if many else "Looking at the whole picture", "words": reader.ask_overview(old), "pictures": [view, *(reader.smaller(k[3], 384) for k in faces)],
+                                         "check": lambda a: reader.overview(a, {k[0] for k in old}, im.size if true else None, sum(1 for c in cast if c[0] == "C"))}])
+            if not found:
+                raise Problem("This picture couldn't be read. Try again, or use a larger or clearer copy of it.")
+            allowed_words(json.dumps({k: v for k, v in found.items() if k != "kind"}, ensure_ascii=False))
+            panels = await asyncio.to_thread(reader.panels, im)
+            for c in found["cast"]:
+                box = c.pop("box")
+                had = cast.get(c["key"])
+                before = had["name"] if had else known[c["key"]]["data"].get("name") if c["key"] in known else ""
+                if before and (reader.described(c["name"]) or not reader.described(before) and found["kind"] != "sheet"):
+                    c["name"] = before  # someone keeps their name, unless it was only a description until now
+                if had:
+                    had["name"] = c["name"]
+                if not had or found["kind"] == "sheet":  # a sheet knows best what someone looks like and is called
+                    cast[c["key"]] = (had or {}) | {k: v for k, v in c.items() if v or not had}
+                    if box:
+                        cast[c["key"]]["face"] = reader.portrait(im, box, panels)
+                        posed |= {c["key"]} if found["kind"] == "sheet" else set()
+            for k in ("title", "logline", "episode", "synopsis"):
+                story[k] = story.get(k) or found[k]
+            if found["kind"] == "sheet":
+                sheets.append(im)
+                continue
+            if len(panels) < 2 or found["kind"] == "single" and len(panels) < 3:
+                panels = [(0, 0, *im.size)]  # no gutters: better one whole picture than a wrong cut
+            panels = reader.in_order(panels, found["right"])
+            skipped += max(0, len(panels) - reader.MAX_PANELS)
+            views = [reader.cut(im, b) for b in panels[: reader.MAX_PANELS]]
+            here = [c for c in cast.values() if c["key"] in {x["key"] for x in found["cast"]}]
+            self.save_job(j, usual=round(time.time() - j["started"] + 30 + 15 * len(views) + 100 * (len(j["pictures"]) - n)))
+            plans = await self.ask(j, [{"stage": f"Planning shot {{}} of {len(views)}{f', picture{nth}' if many else ''}", "words": reader.ask_panel(here, found["synopsis"], i, len(views)), "pictures": [reader.enough(v)],
+                                        "check": lambda a: reader.shot(reader.answer(a), {c["key"]: c["name"] for c in here})} for i, v in enumerate(views, 1)])
+            for c in here:  # the best portrait is a panel that shows someone alone, unless a sheet gave one
+                alone = [v for p, v in zip(plans, views) if p and p["who"] == [c["key"]]]
+                if alone and c["key"] not in posed:
+                    c["face"] = max(alone, key=lambda v: v.width * v.height)
+            shots += [(p or reader.shot({"happens": found["synopsis"] or "The scene comes to life."}, {}), v) for p, v in zip(plans, views)]
+        if not shots and cast:  # only character sheets: an opening that introduces the people on them
+            opening, = await self.ask(j, [{"stage": "Planning the first shots", "words": reader.ask_opening(list(cast.values()), story["title"], story["logline"]), "pictures": [reader.whole(sheets[0])[0]],
+                                           "check": lambda a: reader.opening(a, {k: c["name"] for k, c in cast.items()})}])
+            if opening:
+                story |= {k: v for k, v in opening.items() if k != "shots" and v}
+                shots = [(s, None) for s in opening["shots"]]
+        if not shots and not cast:
+            raise Problem("Nothing to plan from was found in this picture. Try a manga panel, a page, or a picture with people in it.")
+        shots = [part for s, view in shots for part in ((p, view) for p in reader.short_enough(s, LENGTHS[-1] / 24 - LEAD - TAIL, GAP))]
+        allowed_words(json.dumps([story, [{k: v for k, v in c.items() if k != "face"} for c in cast.values()], [s for s, _ in shots]], ensure_ascii=False))
+        await self.add_plan(j, story, cast, known, shots, skipped)
+        for name in j["pictures"]:
+            for f in (DATA / "uploads").glob(f"{name}.*"):
+                f.unlink(missing_ok=True)
+
+    def portrait_of(self, c):
+        file = ROOT / (c["data"].get("thumb") or "missing")
+        if file.is_file():
+            with Image.open(file) as im:
+                return im.convert("RGB")
+
+    async def add_plan(self, j, story, cast, known, shots, skipped):
+        """Adds what was read to the plan: the title if it is new, then characters and voices nobody had yet, the episode, its shots and their lines."""
+        met = [known[c["key"]]["parent"] for c in cast.values() if c["key"] in known]
+        into = j.get("into") if j.get("into") not in ("", "new", None) else max(set(met), key=met.count) if met else ""
+        title = self.item(into) if into else None  # raises if it was removed meanwhile
+        made, count, who, voices, lines, changed = [], collections.Counter(), {}, [], [], []  # changed: item, field, before, after
+
+        async def add(kind, parent, data):
+            it = await self.rpc_add(kind, parent, data)
+            count[kind] += 1
+            if kind in ("title", "voice") or parent == into:  # the rest goes with the title or episode it is in
+                made.append(it["id"])
+            return it
+        try:
+            if not title:
+                ratios = sorted(v.width / v.height for _, v in shots if v)
+                shape = min(SHAPES, key=lambda k: abs(math.log(SHAPES[k] / ratios[len(ratios) // 2]))) if ratios else "9:16"
+                name, n = story["title"] or "New title", 1
+                taken = {(json.loads(r["data"]).get("name") or "").lower() for r in self.db.execute("select data from items where kind='title' and deleted=0")}
+                while (name if n == 1 else f"{name} {n}").lower() in taken:
+                    n += 1
+                title = await add("title", None, {"name": name if n == 1 else f"{name} {n}", "logline": story["logline"], "shape": shape})
+            for key, c in cast.items():
+                old = known.get(key)
+                voice = (old or {"data": {}})["data"].get("voice")
+                if not (voice and self.exists(voice)):
+                    v = await add("voice", None, {"name": c["name"], "text": reader.sample(c)})
+                    voices.append(v["id"])
+                    voice = v["id"]
+                    if old:
+                        changed.append([old["id"], "voice", "", voice])
+                if old and old["parent"] == title["id"]:
+                    who[key] = old["id"]
+                    if c["name"] != old["data"].get("name") and reader.described(old["data"].get("name") or "the"):
+                        before = old["data"].get("name") or ""
+                        changed += [[x["id"], "name", before, c["name"]] for x in (old, self.item(voice)) if (x["data"].get("name") or "") == before]
+                    continue
+                new = await add("character", title["id"], {"name": c["name"], "look": c["look"], "colours": c["colours"], "notes": c["notes"], "voice": voice})
+                who[key] = new["id"]
+                if c.get("face"):
+                    self.keep_picture(new["id"], c["face"])
+            first = None
+            if shots:
+                ep = await add("episode", title["id"], {"name": story["episode"], "synopsis": story["synopsis"]})
+                for s, view in shots:
+                    sh = await add("shot", ep["id"], {k: s[k] for k in ("name", "prompt", "camera", "sound", "light", "motion", "draw")} | {"frames": 73, "size": "standard", "characters": [who[k] for k in s["who"]]})
+                    if view:
+                        sh = self.keep_picture(sh["id"], view)
+                    first = first or sh
+                    for ln in s["lines"]:
+                        x = await add("line", sh["id"], {"character": who.get(ln["who"], ""), "mood": ln["mood"], "text": ln["words"], "off": "1" if ln["off"] else ""})
+                        if ln["who"]:
+                            lines.append(x["id"])
+        except Exception:
+            for x in made:
+                await self.rpc_remove(x)
+            raise
+        for x, field, _, new in changed:
+            self.patch(x, {field: new})
+        for x in voices:
+            await self.rpc_sample(x)
+        for x in lines:  # their voices are made just before
+            self.queue("line", x, label=self.label(self.item(self.item(x)["parent"]))[0], where="Voice line")
+        poster = next((d["thumb"] for d in [first and self.item(first["id"])["data"], *(self.item(x)["data"] for x in who.values())] if d and d.get("thumb")), None)
+        j.update(target=title["id"], label=title["data"].get("name") or "Untitled", made=made, changed=changed, count=dict(count), skipped=skipped, poster=poster, open=f"#episode-{ep['id']}" if shots else f"#characters-{title['id']}")
+
+    async def rpc_unread(self, job, restore=False):
+        """Takes back everything that was planned from pictures, or puts it back again."""
+        j = self.job(job)
+        for x in j.get("made") or []:
+            await self.rpc_remove(x, restore)
+        for x, field, old, new in j.get("changed") or []:
+            if self.exists(x) and (self.item(x)["data"].get(field) or "") == (old if restore else new):  # not if it was edited since
+                self.patch(x, {field: new if restore else old})
+        return self.save_job(j, undone=not restore)
 
     @staticmethod
     def spoken_words(text):
@@ -739,6 +979,7 @@ class Studio:
         self.emit("comfy", self.comfy)
         p = None
         if not self.comfy_pid():
+            prereqs.Setup.own_node()  # an update may have brought a newer one
             args = ["--listen", "127.0.0.1", "--port", str(COMFY_PORT), "--cache-none"]
             if machine.MAC:  # the settings that make a 5 second shot fit and run three times faster on a 24 GB Mac
                 args += ["--disable-smart-memory", "--reserve-vram", "1", "--use-pytorch-cross-attention"]
@@ -793,9 +1034,13 @@ class Studio:
         if not j or d.get("prompt_id") != j.get("prompt_id") or not d.get("prompt_id"):
             return
         if m["type"] == "executing" and d.get("node"):
-            cls = self.graph.get(d["node"], {}).get("class_type")
-            if cls in STAGES:
-                self.save_job(j, stage=STAGES[cls], step=0, steps=0)
+            node = self.graph.get(d["node"], {})
+            stage = (node.get("_meta") or {}).get("stage", STAGES.get(node.get("class_type")))
+            if stage and "{}" in stage:  # ComfyUI takes the questions in its own order, so they are counted as they come
+                self.asked.add(d["node"])
+                stage = stage.replace("{}", str(len(self.asked)))
+            if stage:
+                self.save_job(j, stage=stage, step=0, steps=0)
         elif m["type"] == "progress" and d.get("max", 0) > 1:
             cls = self.graph.get(d.get("node"), {}).get("class_type")
             if cls == "SamplerCustomAdvanced":
@@ -807,7 +1052,7 @@ class Studio:
                 if j.get("colouring"):  # the shot itself comes after this
                     left = None
                 self.save_job(j, stage="Colouring the panel" if j.get("colouring") else STAGES[cls], step=d["value"], steps=d["max"], ends=left and time.time() + left)
-            elif cls in STAGES and time.time() - j.get("beat", 0) > 1:
+            elif cls in STAGES and cls != "TextGenerateV2" and time.time() - j.get("beat", 0) > 1:
                 self.save_job(j, stage=STAGES[cls], step=d["value"], steps=d["max"], beat=time.time())
         elif m["type"] == "execution_error":
             self.finished[d["prompt_id"]] = Problem(self.explain(f"{d.get('exception_type')} {d.get('exception_message')}"))
@@ -837,6 +1082,7 @@ class Studio:
         await self.start_comfy()
         self.graph = graph
         self.steps = []
+        self.asked = set()
         r = await self.post("/prompt", {"prompt": graph, "client_id": CLIENT, "extra_data": {"preview_method": "latent2rgb"}})
         self.save_job(j, prompt_id=r["prompt_id"], stage="Waiting for ComfyUI")
         return await self.comfy_wait(j, want=want)
@@ -859,6 +1105,8 @@ class Studio:
                             raise Cancelled()
                         err = next((m[1] for m in h["status"]["messages"] if m[0] == "execution_error"), {})
                         raise Problem(self.explain(f"{err.get('exception_type', '')} {err.get('exception_message', 'the render stopped early')}"))
+                    if want == "words":
+                        return {node: out["text"][0] for node, out in h["outputs"].items() if out.get("text")}
                     for out in h["outputs"].values():
                         for f in out.get("images", []):
                             if f["filename"].endswith(want):
@@ -898,7 +1146,7 @@ class Studio:
         if not resume:
             self.save_job(j, state="running", started=time.time(), stage="Getting ready", step=0, steps=0, error=None)
         try:
-            await {"clip": self.do_clip, "sharpen": self.do_sharpen, "sample": self.do_sample, "line": self.do_line, "panel": self.do_panel}[j["kind"]](j, resume)
+            await {"clip": self.do_clip, "sharpen": self.do_sharpen, "sample": self.do_sample, "line": self.do_line, "panel": self.do_panel, "read": self.do_read}[j["kind"]](j, resume)
             self.save_job(j, state="done", finished=time.time(), took=round(time.time() - j["started"], 1), stage=None)
         except Cancelled:
             self.save_job(j, state="cancelled", finished=time.time(), stage=None)

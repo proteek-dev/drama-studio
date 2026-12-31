@@ -100,6 +100,8 @@ nav .foot{margin-top:auto;position:sticky;bottom:-14px;background:var(--side);pa
 .crumb{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:15px;align-items:center}.crumb a{color:var(--dim)}
 table{border-collapse:collapse;font-size:14px;width:100%;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:5px 10px 5px 0;border-top:1px solid var(--rule)}summary{cursor:pointer;min-height:32px;font-size:14px;color:var(--dim)}
 #toast{position:fixed;right:20px;bottom:20px;left:20px;margin-left:auto;width:fit-content;max-width:520px;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:4px;display:flex;gap:14px;align-items:center;z-index:5}#toast button{background:none;color:inherit;border-color:currentColor;flex:none}#toast[hidden]{display:none}
+#more{position:fixed;z-index:6;display:grid;min-width:190px;padding:5px;background:var(--bg);color:var(--ink);border:2px solid var(--ink);border-radius:4px;box-shadow:0 6px 20px #0005}#more button{border:0;background:none;justify-content:flex-start;font-weight:500;gap:10px;padding:8px 12px}#more button:hover:not(:disabled){background:var(--soft)}#more svg{width:18px;height:18px;flex:none}
+.drop.less{min-height:84px;padding:12px}.chosen{display:flex;flex-wrap:wrap;gap:12px}.chosen li{position:relative;width:104px;display:grid;gap:4px}.chosen img{width:104px;height:128px;object-fit:cover;border:3px solid var(--ink);background:var(--soft)}.chosen span{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chosen button{position:absolute;top:-8px;right:-8px;width:32px;min-height:32px;padding:0;border-radius:99px}.chosen button svg{width:12px;height:12px}
 #gate{min-height:100%;display:grid;place-items:center;padding:24px 16px;background-color:var(--soft);background-image:radial-gradient(circle,var(--rule) 1.4px,transparent 1.6px);background-size:9px 9px}
 #gate>div{background:var(--bg);border:5px solid var(--ink);padding:clamp(22px,4vw,44px);max-width:620px;display:grid;gap:16px;justify-items:start}
 [hidden]{display:none!important}
@@ -114,6 +116,7 @@ nav{flex-direction:row;overflow-x:auto;padding:8px;position:sticky;top:0;z-index
 <div id="gate"><div><h1>Drama Studio</h1><p id="gateText">Opening the studio…</p><div class="row" id="gateActs"></div></div></div>
 <div id="app" hidden><nav aria-label="Studio" id="nav"></nav><main id="main"></main></div>
 <dialog id="film" aria-labelledby="filmName"></dialog>
+<div id="more" role="menu" hidden></div>
 <div id="toast" role="status" hidden></div>
 <script type="module">
 {
@@ -137,7 +140,7 @@ function receive(text) {
   if (m.id) { const w = waits.get(m.id); waits.delete(m.id); return m.error ? w?.no(new Error(m.error)) : w?.ok(m.result); }
   const d = m.data;
   if (m.event === 'item') put(d);
-  else if (m.event === 'job') S.jobs.set(d.id, d);
+  else if (m.event === 'job') { const was = S.jobs.get(d.id)?.state; S.jobs.set(d.id, d); if (d.kind === 'read' && was === 'running') told(d); }
   else if (m.event === 'sys') { S.sys.push(d); if (S.sys.length > 300) S.sys.shift(); }
   else if (m.event === 'preview') { S.preview = d; strip(d); }
   else if (m.event === 'film') { if (d.of) S.films[d.id] = d; else delete S.films[d.id]; filmWait(); }
@@ -281,7 +284,19 @@ const shotsOf = it => it.kind === 'episode' ? list('shot', it.id) : list('episod
 const canPlay = it => shotsOf(it).some(s => s.data.clips?.length || s.data.image);
 const saving = new Set(), pct = id => S.films[id] ? `${Math.round(S.films[id].done / S.films[id].of * 100)}%` : '…';
 const PLAY = '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4 2.5v11l9.5-5.5z"/></svg>', SAVE = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 2v8M4.5 7L8 10.5 11.5 7M2.5 14h11"/></svg>';
-const icons = it => !canPlay(it) ? '' : `<button class="ic" data-do="film" data-id="${it.id}" aria-label="Play ${esc(it.data.name || 'Untitled')}" title="Play">${PLAY}</button><button class="ic" data-do="save" data-id="${it.id}" aria-label="Download ${esc(it.data.name || 'Untitled')}" title="Download"${saving.has(it.id) ? ' disabled' : ''}>${saving.has(it.id) ? pct(it.id) : SAVE}</button>`;
+const DOTS = '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="3" cy="8" r="1.6"/><circle cx="8" cy="8" r="1.6"/><circle cx="13" cy="8" r="1.6"/></svg>', BIN = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2.5 4.5h11M6 4.5V2.5h4v2M4 4.5l.7 9h6.6l.7-9"/></svg>';
+let menu = null;  // the title or episode whose menu is open
+const icons = it => { const name = esc(it.data.name || 'Untitled'), busy = saving.has(it.id); return `${canPlay(it) ? `<button class="ic" data-do="film" data-id="${it.id}" aria-label="Play ${name}" title="Play">${PLAY}</button>` : ''}<button class="ic" id="more-${it.id}" data-do="more" data-id="${it.id}" aria-haspopup="menu" aria-expanded="${menu === it.id}" aria-label="${busy ? `Joining the shots of ${name}, ${pct(it.id)}` : `More for ${name}`}" title="${busy ? 'Joining shots' : 'More'}">${busy ? pct(it.id) : DOTS}</button>`; };
+function closeMenu(back) { if (!menu) return; const b = document.getElementById(`more-${menu}`); menu = null; $('#more').hidden = true; b?.setAttribute('aria-expanded', 'false'); if (back) b?.focus(); }
+function openMenu(id) {
+  const it = get(id), box = $('#more'), b = document.getElementById(`more-${id}`), busy = saving.has(id), ready = canPlay(it); menu = id;
+  box.setAttribute('aria-label', it.data.name || 'Untitled');
+  box.innerHTML = `<button role="menuitem" data-do="save" data-id="${id}"${busy || !ready ? ' disabled' : ''}>${SAVE}${busy ? 'Joining shots…' : ready ? 'Download' : 'Nothing to download yet'}</button><button role="menuitem" data-do="remove" data-id="${id}">${BIN}Remove</button>`;
+  box.hidden = false; b.setAttribute('aria-expanded', 'true');
+  const at = b.getBoundingClientRect(), w = box.offsetWidth, h = box.offsetHeight;  // outside the menu bar, which would cut it off
+  box.style.left = `${Math.max(8, Math.min(at.left, innerWidth - w - 8))}px`; box.style.top = `${at.bottom + h + 8 > innerHeight ? Math.max(8, at.top - h - 2) : at.bottom + 2}px`;
+  $('button:not(:disabled)', box).focus();
+}
 const filmBtns = (it, t) => !canPlay(it) ? '' : `<div class="row"><button class="go" data-do="film" data-id="${it.id}">${PLAY}${t}</button><button data-do="save" data-id="${it.id}"${saving.has(it.id) ? ' disabled' : ''}>${SAVE}${saving.has(it.id) ? `Joining shots, ${pct(it.id)}` : 'Download'}</button></div>`;
 function face(s) {
   const t = status(s), c = picked(s), d = s.data;
@@ -291,30 +306,38 @@ function card(s) {
   const t = status(s), n = list('shot', s.parent).findIndex(x => x.id === s.id) + 1;
   return `<a class="shot ${t.k}" id="card-${s.id}" href="#shot-${s.id}" style="--r:${ratioOf(s)}"><div class="pic">${face(s)}</div>${t.k === 'live' ? `<div class="bar"><i style="width:${progress(t.job).p * 100}%"></i></div>` : ''}<div class="cap"><b>${n}${s.data.name ? `. ${esc(s.data.name)}` : ''}</b><span class="dim">${secs(picked(s)?.frames || framesOf(s))} s</span>${st(t.k, t.t)}</div></a>`;
 }
+const tally = j => ['title', 'episode', 'shot', 'character', 'voice', 'line'].filter(k => j.count?.[k]).map(k => plural(j.count[k], k === 'line' ? 'voice line' : k)).join(', ') || 'nothing new';
+function told(j) {
+  if (j.state === 'done') toast(`“${j.label}” is ready: ${tally(j)}.${j.skipped ? ` ${plural(j.skipped, 'panel')} did not fit. Upload the rest as a separate picture.` : ''}`, 'Open it', () => go(j.open));
+  else if (j.state === 'failed') toast(j.error);
+}
 function jobLine(j) {
-  const it = get(j.target), href = j.kind === 'sample' ? '#voices' : it ? `#shot-${j.kind === 'line' ? it.parent : it.id}` : '';
-  const what = { clip: 'Render', sharpen: 'Sharpen', sample: 'Voice sample', line: 'Voice line', panel: 'Panel' }[j.kind];
-  const pic = j.poster || (it?.kind === 'shot' && it.data.thumb), title = href ? `<a href="${href}">${esc(j.label)}</a>` : esc(j.label);
-  const tail = j.state === 'queued' ? `<button class="quiet" data-do="first" data-id="${j.id}">Do next</button><button class="quiet" data-do="cancel" data-id="${j.id}">Remove</button>` : j.state === 'failed' && it ? `<button data-do="again" data-id="${j.id}">Try again</button>` : '';
+  const it = get(j.target), read = j.kind === 'read', href = read ? (it && !j.undone && j.open) || '' : j.kind === 'sample' ? '#voices' : it ? `#shot-${j.kind === 'line' ? it.parent : it.id}` : '';
+  const what = { clip: 'Render', sharpen: 'Sharpen', sample: 'Voice sample', line: 'Voice line', panel: 'Panel', read: j.count ? `${j.undone ? 'Taken back' : 'Planned from your pictures'}: ${tally(j)}` : 'Reading and planning' }[j.kind];
+  const pic = (j.state !== 'cancelled' || !read) && j.poster || (it?.kind === 'shot' && it.data.thumb), title = href ? `<a href="${href}">${esc(j.label)}</a>` : esc(j.label);
+  const tail = j.state === 'queued' ? `<button class="quiet" data-do="first" data-id="${j.id}">Do next</button><button class="quiet" data-do="cancel" data-id="${j.id}">Remove</button>` : j.state === 'failed' && (it || read) ? `<button data-do="again" data-id="${j.id}">Try again</button>` : read && j.made && (it || j.undone) ? `<button class="quiet" data-do="unread" data-id="${j.id}">${j.undone ? 'Put it back' : 'Undo'}</button>` : '';
   const state = j.state === 'done' ? st('done', `${span(j.took)}`) : j.state === 'failed' ? st('failed', 'Failed') : j.state === 'cancelled' ? st('blank', 'Stopped') : '';
-  return `<li id="job-${j.id}">${pic ? `<img alt="" ${from(pic)}>` : '<span class="ph"></span>'}<div><b>${title}</b><br><small>${what}${j.where && !['Voices', 'Voice line'].includes(j.where) ? `, ${esc(j.where)}` : ''}${j.kind === 'panel' ? `, ${j.w}×${j.h}` : j.frames ? `, ${secs(j.frames)} s at ${j.w}×${j.h}` : ''}</small>${j.error ? `<p class="err">${esc(j.error)}</p>` : ''}</div>${state}${tail}</li>`;
+  return `<li id="job-${j.id}">${pic ? `<img alt="" ${from(pic)}>` : '<span class="ph"></span>'}<div><b>${title}</b><br><small>${what}${j.where && !read && !['Voices', 'Voice line'].includes(j.where) ? `, ${esc(j.where)}` : ''}${j.kind === 'panel' ? `, ${j.w}×${j.h}` : j.frames ? `, ${secs(j.frames)} s at ${j.w}×${j.h}` : ''}</small>${j.error ? `<p class="err">${esc(j.error)}</p>` : ''}</div>${state}${tail}</li>`;
 }
 
 // ---- screens ----
+let into = '';  // where a plan from pictures goes: '' lets the characters in it decide
+const MOST = 10; let chosen = [], starting = false;  // pictures that wait for Start: { key, file, url }
+const unchoose = c => { URL.revokeObjectURL(c.url); chosen = chosen.filter(x => x !== c); };
 const views = {
   studio() {
     const j = running(), next = waiting(), past = jobs().filter(x => x.finished).sort((a, b) => b.finished - a.finished).slice(0, 12), m = S.sys.at(-1), titles = list('title');
     let stage;
     if (j) {
       const g = progress(j), it = get(j.target), sound = j.kind === 'line' || j.kind === 'sample';
-      const clip = it?.data.clips?.find(c => c.id === j.clip), pic = clip?.poster || it?.data.thumb;
+      const clip = it?.data.clips?.find(c => c.id === j.clip), pic = clip?.poster || it?.data.thumb || j.poster;
       stage = `<section class="stage"><div>${sound ? '' : `<div class="frame" style="aspect-ratio:${j.w}/${j.h}">${(['clip', 'panel'].includes(j.kind) && liveOr(it, j)) || (pic ? `<img alt="" ${from(pic)}>` : '<div class="ph"></div>')}</div>`}
         <div class="info"><p>${esc(j.where)}${j.kind === 'panel' ? ': drawing the panel' : j.kind === 'sharpen' ? ': sharpening' : ''}</p><h1>${esc(j.label)}</h1><p>${esc(j.stage)}${j.steps > 1 && j.stage === 'Drawing the frames' ? `, step ${j.step} of ${j.steps}` : ''}</p>
         <div class="steps" role="img" aria-label="${Math.round(g.p * 100)}% done">${Array.from({ length: 16 }, (_, i) => `<i class="${i < g.p * 16 ? 'on' : ''}"></i>`).join('')}</div>
         <p class="clock">${g.left > 5 ? `About ${span(g.left)} left` : 'Nearly done'}, ${span(g.spent)} so far</p>${stop(j)}</div></div></section>`;
     } else {
       const ready = list('shot').filter(s => status(s).k === 'ready' && get(s.parent)), ep = ready[0] && get(ready[0].parent);
-      stage = `<section class="stage idle"><div><div class="info">${!titles.length ? `<h1>Start with a title</h1><p>A title holds its episodes, characters and shots.</p><form data-form="title"><input id="new-title" aria-label="Title name" placeholder="Name of your drama" autocomplete="off"><button>Create title</button></form><p>New here? <a href="#about">See how it works, or try the demo</a></p>`
+      stage = `<section class="stage idle"><div><div class="info">${!titles.length ? `<h1>Start with a title</h1><p>A title holds its episodes, characters and shots. Name one here, or let the app plan it from a picture below.</p><form data-form="title"><input id="new-title" aria-label="Title name" placeholder="Name of your drama" autocomplete="off"><button>Create title</button></form><p>New here? <a href="#about">See how it works, or try the demo</a></p>`
         : S.paused && next.length ? `<h1>The queue is paused</h1><p>${plural(next.length, 'job')} waiting.</p><button data-do="pause">Resume queue</button>`
         : ep ? `<h1>Nothing is rendering</h1><p>${plural(ready.length, 'shot')} ready to render.</p><button data-do="goto" data-to="#episode-${ep.id}">Open ${esc(ep.data.name || 'the episode')}</button>`
         : `<h1>Nothing is rendering</h1><p>Plan a shot and render it, and you'll watch it take shape here.</p><button data-do="goto" data-to="#title-${titles[0].id}">Open ${esc(titles[0].data.name || 'your title')}</button>`}</div></div></section>`;
@@ -322,7 +345,11 @@ const views = {
     const press = { 1: ['ok', 'Memory is fine'], 2: ['warning', 'Memory is tight'], 4: ['crit', 'Memory is critically low'] }[m?.pressure] || ['ok', ''];
     const mins = []; for (let i = S.sys.length; i > 0 && mins.length < 10; i -= 30) { const b = S.sys.slice(Math.max(0, i - 30), i), avg = k => b.reduce((a, x) => a + (x[k] || 0), 0) / b.length; mins.push(`<tr><td>${new Date(b[0].t * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</td><td>${Math.round(avg('gpu'))}%</td><td>${gb(avg('used'))} GB</td></tr>`); }
     const top = S.apps[0]?.mem || 1;
-    return `${stage}<div class="pad"><div class="two">
+    const home = S.items.has(into) || into === 'new' ? into : '';
+    const reader = `<section class="sec" data-drop="read" data-id="home"><h2>Start from a picture</h2>${upload('home', 'read', chosen.length ? 'Add more pictures<small>Drop them here or choose files</small>' : 'Drop a manga panel, a page or a character sheet here, or choose files<small>The app looks at it and plans the title, episode, shots, characters and voices for you</small>', `drop${chosen.length ? ' less' : ''}`, `accept="image/*" multiple${starting ? ' disabled' : ''}`)}
+      ${chosen.length ? `<ul class="chosen" id="chosen" aria-label="Chosen pictures">${chosen.map(c => `<li id="chosen-${c.key}"><img alt="" src="${c.url}"><span title="${esc(c.file.name)}">${esc(c.file.name)}</span><button data-do="unchoose" data-key="${c.key}" aria-label="Take out ${esc(c.file.name)}" title="Take out"${starting ? ' disabled' : ''}><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="${ICON.failed}"/></svg></button></li>`).join('')}</ul>` : ''}
+      <div class="row"><button class="go" id="read-start" data-do="readStart"${chosen.length && !starting ? '' : ' disabled'}>${PLAY}${starting ? 'Starting…' : 'Start'}</button><label class="row"><span class="lab">Add it to</span><select id="read-into" data-into style="width:auto;max-width:100%"><option value="">The title it belongs to, or a new one</option><option value="new"${home === 'new' ? ' selected' : ''}>A new title</option>${titles.map(t => `<option value="${t.id}"${home === t.id ? ' selected' : ''}>${esc(t.data.name || 'Untitled')}</option>`).join('')}</select></label><small>${chosen.length ? `${plural(chosen.length, 'picture')} chosen. ` : ''}Takes about 1 to 3 minutes for each picture. Nothing leaves this ${S.os.kind}.</small></div></section>`;
+    return `${stage}<div class="pad">${reader}<div class="two">
       <section class="sec"><h2>GPU</h2><div class="num"><span class="big">${m?.gpu ?? '–'}%</span><span class="dim">busy now${m?.gpuMem ? `, using ${gb(m.gpuMem)} GB` : ''}</span></div><div class="chart" data-keep data-chart="gpu" id="chart-gpu"></div></section>
       <section class="sec"><h2>Memory</h2><div class="num"><span class="big">${m ? gb(m.used) : '–'} GB</span><span class="dim">of ${m ? Math.round(m.total / 2 ** 30) : '–'} GB in use</span>${press[1] ? st(...press) : ''}</div><div class="chart" data-keep data-chart="used" id="chart-used"></div></section></div>
       <div class="two"><section class="sec"><div class="row between"><h2>Up next</h2><button data-do="pause">${S.paused ? 'Resume queue' : 'Pause queue'}</button></div>
@@ -392,19 +419,21 @@ const views = {
         <p class="dim">${said < lines.length ? `${said} of ${lines.length} voice lines spoken so far.` : `All ${lines.length} voice lines are spoken.`} ${drawn < shots.length ? `${drawn} of ${shots.length} panels drawn so far.` : ''} ${left.length === shots.length ? 'Nothing renders until you ask. To try just one, open a shot and press Render this shot.' : ''}</p>
         ${eps.map(e => `<h3><a href="#episode-${e.id}">${esc(e.data.name || 'Untitled episode')}</a></h3><div class="board">${list('shot', e.id).map(card).join('')}</div>`).join('')}</section>` : ''}
       <h2 id="about-how">Make your first episode</h2><ol class="how">
+        ${step('Start from a picture, the quick way', 'On the Rendering screen, drop a manga panel, a page or a character sheet, then press Start. The app plans the title, episode, shots, characters, voices and lines by itself. Check them, change what you like, and render. To plan by hand, follow the steps below instead.', '<a class="btn" href="#studio">Add a picture</a>')}
         ${step('Create a title', 'A title is one drama. It holds its episodes and characters. Press + Add title in the sidebar and type its name.', '<button data-do="add" data-kind="title">Add a title</button>')}
         ${step('Give your characters voices', 'In Voices, write a sample line and press Make a voice. Not right? Press it again for a different one. You can also copy a voice from a recording.', '<a class="btn" href="#voices">Open Voices</a>')}
         ${step('Add the characters', 'Open Characters under your title. Write each look once, such as “short silver hair, school blazer”, and pick a voice. The look is added to every shot they are in.')}
-        ${step('Add an episode and its panels', 'Open the title, press Add episode, then drop your panel pictures on it. Each picture becomes a shot, in file name order. Crop full manga pages into single panels first. No artwork? Add a blank shot and have its panel drawn from your words.')}
+        ${step('Add an episode and its panels', 'Open the title, press Add episode, then drop your panel pictures on it. Each picture becomes a shot, in file name order. To have a full manga page cut into panels, add it on the Rendering screen instead. No artwork? Add a blank shot and have its panel drawn from your words.')}
         ${step('Describe each shot', 'Open a shot and write what moves: “she turns to the window as rain starts”. The panel already shows the scene, so describe the action: who moves, how, and what it leads to. Start a new line for each cut to a new angle. Then choose who is in it, the movement, the camera and the sound.')}
         ${step('Add the dialogue', 'Press Add line in a shot, choose who speaks, add a mood such as “whispering”, and write the words. Press Speak it to hear it, or go straight to rendering: the voice is made first, and the lips are drawn to it.')}
         ${step('Render', 'Press Render this shot, or render everything that is ready from the episode. Try Draft size first to check the movement. Watch it on the Rendering screen.')}
         ${step('Choose the best take', 'Rendering again adds another take and keeps the old ones. Click a take to make it the one you use, then sharpen it to double its width and height.')}
-        ${step('Play it together', 'Press the play button beside the episode or the title in the sidebar. The shots play in order with their voices. The arrow button next to it saves the video to your Downloads folder.')}
+        ${step('Play it together', 'Press the play button beside the episode or the title in the sidebar. The shots play in order with their voices. To save the video to your Downloads folder, press the … button next to it, then Download.')}
       </ol>
       <h2 id="about-guide">Every feature</h2><div class="guide">
         ${part('Rendering', [['The shot in progress', 'A moving preview, the current step and the time left. The preview is small and stays blurry until the end. Use it to check movement and layout; the finished clip is sharp.'], ['GPU and memory', 'The last 10 minutes, updated every two seconds. Point at a chart to read any moment, or open Readings by minute for a table. Memory shows as fine, tight or critically low.'], ['Up next', 'Renders, sharpening and voices run one at a time. Do next moves a job to the front, Remove takes it out. Pause queue lets the current job finish and starts nothing new.'], ['Finished', 'The last 12 jobs and how long each took. If one failed, the reason is shown with Try again.'], ["What's using memory", 'The apps holding the most memory, so you know what to close before a big render.'], ['ComfyUI', 'The program that runs the video models. It starts by itself when a render needs it. Stop it when you are done to free its memory.']])}
-        ${part('Titles and episodes', [['Title', 'Its name, what it is about, and the picture shape, used when you play or download and for shots that have no panel. The story text is for your own planning and does not affect renders.'], ['Colour', 'As drawn keeps your panels as they are. Full colour turns each black and white panel into a colour anime frame before its next render, which adds about 3 minutes the first time. Write each character’s colours once in Characters, and they are asked for in every shot that character is in. Each shot has its own Light and sky. Colour it differently, in a shot, tries again.'], ['Episodes', 'Each has a name, what happens, and a bar for how many shots are rendered. The arrows change the order.'], ['Play', 'The play buttons in the sidebar join the shots into one video, in story order: one episode, or the whole title. Takes drawn around their voice line play with their own sound, so voice and lips stay together. For older takes the voice is laid on top, and the player offers to render them again so the lips match. Shots you have not rendered yet show their panel. Click a shot under the video to jump to it. It works while something is rendering.'], ['Download', 'Saves the same video to your Downloads folder as an MP4, up to 1280 pixels wide or tall. It never replaces an earlier download.'], ['Shot board', 'Every shot at a glance. Blue dashes mean planned, solid blue means queued, pink means rendering now, black means done and red means it failed.'], ['Add panels, Add a blank shot', 'Bring in several pictures at once, or start a shot from words alone. Words alone tend to look like a photo, so add “black and white manga style” if you want ink.']])}
+        ${part('Start from a picture', [['What it does', 'Reads a manga panel, a page, a character sheet or any other picture, and plans from it. Every panel of a page becomes its own shot, with the action, camera, sound and the words in the speech bubbles. Nothing renders until you ask.'], ['Start', 'Pictures you add wait here first, so you can take one out or add more. The app reads them when you press Start.'], ['Characters and voices', 'People the app has not met get a look, a picture and a voice of their own. If it recognises someone you already have, it uses that character and adds nothing twice.'], ['Character sheets', 'Add the people on them, then plan a short opening that introduces them. The panels for those shots are drawn from words when you render, so they follow the description, not the exact drawing.'], ['Add it to', 'By default the plan goes to the title whose characters are in the picture, as a new episode, or else into a new title. Choose a title yourself if you prefer.'], ['Several pictures', 'Up to 10 at once, read in file name order. Put a character sheet first if you have one, so everyone gets the right name.'], ['Check it', 'The reader is a small model and can be wrong: who is speaking, a name, or a word in a bubble. Everything it plans can be edited. Undo, under Finished, takes the whole plan back.']])}
+        ${part('Titles and episodes', [['Title', 'Its name, what it is about, and the picture shape, used when you play or download and for shots that have no panel. The story text is for your own planning and does not affect renders.'], ['Colour', 'As drawn keeps your panels as they are. Full colour turns each black and white panel into a colour anime frame before its next render, which adds about 3 minutes the first time. Write each character’s colours once in Characters, and they are asked for in every shot that character is in. Each shot has its own Light and sky. Colour it differently, in a shot, tries again.'], ['Episodes', 'Each has a name, what happens, and a bar for how many shots are rendered. The arrows change the order.'], ['Play', 'The play buttons in the sidebar join the shots into one video, in story order: one episode, or the whole title. Takes drawn around their voice line play with their own sound, so voice and lips stay together. For older takes the voice is laid on top, and the player offers to render them again so the lips match. Shots you have not rendered yet show their panel. Click a shot under the video to jump to it. It works while something is rendering.'], ['The … button', 'Beside every title and episode in the sidebar. It holds Download and Remove.'], ['Download', 'Saves the same video to your Downloads folder as an MP4, up to 1280 pixels wide or tall. It never replaces an earlier download.'], ['Shot board', 'Every shot at a glance. Blue dashes mean planned, solid blue means queued, pink means rendering now, black means done and red means it failed.'], ['Add panels, Add a blank shot', 'Bring in several pictures at once, or start a shot from words alone. Words alone tend to look like a photo, so add “black and white manga style” if you want ink.']])}
         ${part('Characters', [['Look', 'Added to the prompt of every shot the character is in. Match it to the drawing: if the look says blazer and the panel shows a robe, the clothes will change.'], ['Voice', 'Used for all their lines.'], ['Picture and notes', 'For your own reference. They are not sent to the model.']])}
         ${part('Voices', [['Make a voice', 'Speaks your sample line in a new voice. Directions go in square brackets, such as [calm] or [low male voice].'], ['Use a recording', 'Copies the voice in a WAV, MP3 or M4A file. Then type the exact words spoken in it. Only use your own voice, or one you have permission to copy.']])}
         ${part('Shots', [['Panel', 'The first frame of the clip. The video takes its shape from the panel, so nothing is stretched. Without a picture, describe one and the app draws it in black and white ink.'], ['What happens, Camera, Sound', 'Together these tell the model what to do. Every clip comes with its own sound, and Sound guides it.'], ['Movement', 'Calm is for quiet moments, Lively for talking and everyday action. Action is for fights: big changes of pose, speed lines, impact flashes and a fast camera. It works best at 3 seconds or longer.'], ['Cuts', 'Each line you write in What happens becomes its own camera angle, spread over the shot. A cut near a voice line moves to just before it, so the picture is on whoever speaks. Two or three lines suit a 5 second fight.'], ['Length and size', 'From 0.9 to 5.2 seconds. If the voice needs longer, the shot grows to fit it, up to 8.7 seconds. Very short shots tend to look stiff. Draft is the smallest and fastest, Large the slowest.'], ['Seed', 'Leave it empty for a different result each time. To repeat a take you liked, copy the seed shown under it.'], ['Takes', `Every version of the shot. Show in ${S.os.files} opens the folder with the video file.`], ['Sharpen', 'Redraws a finished take at twice the width and height with SeedVR2.'], ['Voice lines', 'Who speaks, the mood, and the words. Lines are spoken before the shot is drawn, and the mouth is drawn to them. If something happens before they speak, set a Pause before it, so the words start when the action is done. Choose Off screen for a narrator or a thought, so nobody in the picture moves their lips. If you change a line, render another take to match the lips again.']])}
@@ -414,7 +443,7 @@ const views = {
       <ul class="times">${LENGTHS.map(f => `<li><span>${secs(f)} seconds</span><div class="bar"><i style="width:${time(f) / longest * 100}%"></i></div><span>${span(time(f))}</span></li>`).join('')}</ul>
       <h2 id="about-know">Good to know</h2><div class="guide">
         ${part('Your files', [['Drama Studio folder', `${esc(S.root)}. Everything is inside it. To remove the app, delete the folder.`], ['Clips', 'Saved in ComfyUI/output/studio, in a folder for each title and episode.'], ['Downloads', 'Joined episodes and titles go to your Downloads folder.'], ['Your plan, panels and voices', 'Saved in studio/data. Copy that folder to back up your work.']])}
-        ${part('Not included yet', [['Splitting pages', 'The app does not cut a manga page into panels.'], ['GPU temperature and power', 'Left out, because a Mac only shows them with an administrator password.']])}
+        ${part('Not included yet', [['GPU temperature and power', 'Left out, because a Mac only shows them with an administrator password.']])}
         ${part('Licences', [['Voices', "Made with Fish Audio S2 Pro, whose licence covers research and non-commercial use only."], ['Video', "Made with MiniMax H3. Its licence does not cover the EU, the UK, South Korea or the US, and that includes showing the videos there. It has its own terms for commercial use, so read it before you sell anything."], ['Being honest', 'Say that a video was made with AI when you share it. Downloads carry a note about it inside the file. Only copy a voice with that person’s permission.'], ...(S.os.home ? [['Report a problem', `Something wrong with the app, or something harmful made with it? <a href="${esc(S.os.home)}/issues" target="_blank" rel="noopener">Tell us on GitHub</a>.`]] : [])])}
       </div>
       <h2 id="about-app">The app on this ${S.os.kind}</h2><section class="sec"><p>Close the window whenever you like: a render that has started carries on. With nothing left to do, the studio stops by itself after 10 minutes and frees the memory.</p>
@@ -422,7 +451,7 @@ const views = {
         <div class="row"><button data-do="setup">Check and repair prerequisites</button><button data-do="icon">Add a Drama Studio icon</button><button data-do="quit">Quit Drama Studio</button></div></section>
       <h2 id="about-help">If something goes wrong</h2><div class="guide">
         ${part('Fixes', [['The lips don\'t match the voice', 'That take was drawn before the line was spoken or changed. Render another take. It also helps if the face is clear in the panel and the speaker is chosen under Who is in it.'], ['The movement is stiff', 'Set Movement to Action, make the shot at least 3 seconds, and write strong verbs: lunges, spins, slams, leaps. Say what the camera does too.'], ['A render failed or ran out of memory', 'Close other apps, browser tabs first. Then try a shorter length or Draft size and press Try again.'], ['A voice line will not start', 'Give the character a voice in Characters. If that voice came from a recording, type its exact words.'], ['The queue is not moving', 'Check that it is not paused. Renders started in ComfyUI itself also run first.'], ['Something is missing or damaged', 'Press Check and repair prerequisites, just above. It checks every part and downloads only what is missing.'], ['The clip changed the drawing', 'Make each look match the panel, and use shorter, simpler action.'], ['The app stopped answering', 'It reconnects by itself. If it does not, close the window and start Drama Studio again. A render already running carries on.']])}
-      </div><p class="dim">Powered by MiniMax H3. Built with Fish Audio. Rendered by ComfyUI. Sharpened by SeedVR2.</p></div>`;
+      </div><p class="dim">Powered by MiniMax H3. Built with Fish Audio. Rendered by ComfyUI. Sharpened by SeedVR2. Pictures read by Qwen3.5.</p></div>`;
   },
   voices() {
     const all = list('voice');
@@ -477,6 +506,7 @@ function paint() {
   const cur = where(), tpl = document.createElement('template');
   tpl.innerHTML = `<main id="main">${views[cur.view](cur.it)}</main>`; morph($('#main'), tpl.content.firstChild);
   tpl.innerHTML = `<nav aria-label="Studio" id="nav">${navHtml(cur)}</nav>`; morph($('#nav'), tpl.content.firstChild);
+  if (menu && !get(menu)) closeMenu();
   hydrate(); charts();
 }
 setInterval(() => running() && render(), 1000);
@@ -562,14 +592,28 @@ async function add(kind, parent, data) {
 const doing = {
   add: d => add(d.kind, d.parent, d.kind === 'line' ? { character: get(d.parent).data.characters?.[0] || '' } : {}),
   async remove(d) {
-    const it = get(d.id), up = it.kind === 'shot' ? `#episode-${it.parent}` : it.kind === 'title' ? '#studio' : null, name = it.data.name || { line: 'The line', shot: nameOf(it) }[it.kind] || `The ${it.kind}`;
+    const it = get(d.id), cur = where(), up = it.kind === 'shot' ? `#episode-${it.parent}` : it.kind === 'title' && cur.title === it.id ? '#studio' : it.kind === 'episode' && cur.episode === it.id ? `#title-${it.parent}` : null, name = it.data.name || { line: 'The line', shot: nameOf(it) }[it.kind] || `The ${it.kind}`;
     if (await act('remove', { id: d.id })) { S.items.delete(d.id); if (up) go(up); render(); toast(`${name} was removed.`, 'Undo', () => act('remove', { id: d.id, restore: true })); }
   },
+  more(d) { const same = menu === d.id; closeMenu(); if (!same) openMenu(d.id); },
   move: d => act('move', { id: d.id, by: +d.by }), goto: d => go(d.to),
   render: d => act('render', { shot: d.id }), all: d => act('render_all', { episode: d.id }).then(n => n && toast(`${plural(n, 'shot')} added to the queue.`, 'Watch', () => go('#studio'))),
   draw: d => act('draw', { shot: d.id }), sharpen: d => act('sharpen', { shot: d.id, clip: d.clip }), sample: d => act('sample', { voice: d.id }), speak: d => act('speak', { line: d.id }),
   cancel: d => act('cancel', { job: d.id }), first: d => act('first', { job: d.id }), pause: () => act('pause', { on: !S.paused }), comfy: d => act('comfy', { action: d.action }), reveal: d => act('reveal', { path: d.path }),
-  again(d) { const j = S.jobs.get(d.id); return { clip: () => act('render', { shot: j.target }), sharpen: () => act('sharpen', { shot: j.target, clip: j.clip }), sample: () => act('sample', { voice: j.target }), line: () => act('speak', { line: j.target }), panel: () => act('draw', { shot: j.target }) }[j.kind](); },
+  again(d) { const j = S.jobs.get(d.id); return { clip: () => act('render', { shot: j.target }), sharpen: () => act('sharpen', { shot: j.target, clip: j.clip }), sample: () => act('sample', { voice: j.target }), line: () => act('speak', { line: j.target }), panel: () => act('draw', { shot: j.target }), read: () => act('read', { pictures: j.pictures, into: S.items.has(j.into) || j.into === 'new' ? j.into : '' }) }[j.kind](); },
+  unchoose(d) { const c = chosen.find(x => x.key === +d.key); if (c) unchoose(c); render(); },
+  async readStart() {
+    if (starting || !chosen.length) return; starting = true; render();
+    const own = chosen.length > 1 ? 'Your pictures are' : 'Your picture is';
+    try {
+      const pictures = [];
+      for (const c of chosen) { if (chosen.length > 1) toast(`Adding picture ${pictures.length + 1} of ${chosen.length}…`); const name = await act('upload', { b64: await b64(c.file) }); if (!name) return; pictures.push(name); }
+      const j = await act('read', { pictures, into: S.items.has(into) || into === 'new' ? into : '' }); if (!j) return;  // they stay chosen, so Start can be pressed again
+      [...chosen].forEach(unchoose);
+      toast(S.paused ? `The queue is paused. ${own} read once you press Resume queue.` : running() && running().id !== j.id ? `${own} next in line.` : own.startsWith('Your pictures') ? 'Looking at your pictures…' : 'Looking at your picture…');
+    } catch (e) { toast(e.message); } finally { starting = false; render(); }
+  },
+  async unread(d) { const j = S.jobs.get(d.id), back = !!j.undone; if (await act('unread', { job: d.id, restore: back })) toast(back ? 'Everything is back.' : `Taken back: ${tally(j)}.`, ...(back ? [] : ['Undo', () => act('unread', { job: d.id, restore: true })])); },
   pick(d) { edit(d.id, 'pick', d.clip); render(); },
   cast(d) { const c = new Set(get(d.id).data.characters || []); c.has(d.who) ? c.delete(d.who) : c.add(d.who); edit(d.id, 'characters', [...c]); render(); },
   async demo() { const t = await act('demo'); if (t) { put(t); render(); toast('The demo is being made. Its voices come first, then its panels.', 'Open it', () => go(`#title-${t.id}`)); } },
@@ -601,16 +645,32 @@ const doing = {
   jump(d) { document.getElementById(d.to).scrollIntoView({ behavior: still.matches ? 'auto' : 'smooth' }); },
   async play(d) { if (playing === d.path) return player.pause(); try { player.src = await media(d.path); await player.play(); playing = d.path; render(); } catch (e) { toast(`Couldn't play that: ${e.message}`); } },
 };
-document.addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b && !b.disabled) doing[b.dataset.do]({ ...b.dataset }); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (!b || b.disabled) return; if (b.closest('#more')) closeMenu(true); doing[b.dataset.do]({ ...b.dataset }); });
+document.addEventListener('pointerdown', e => { if (menu && !e.target.closest('#more,[data-do=more]')) closeMenu(); });
+document.addEventListener('keydown', e => {
+  if (!menu) return;
+  if (e.key === 'Escape' || e.key === 'Tab') { e.preventDefault(); return closeMenu(true); }
+  if (!['ArrowDown', 'ArrowUp'].includes(e.key)) return;
+  e.preventDefault(); const all = $$('#more button:not(:disabled)'), at = all.indexOf(document.activeElement); all.at((at + (e.key === 'ArrowDown' ? 1 : -1)) % all.length).focus();
+});
+for (const what of ['resize', 'hashchange', 'blur']) addEventListener(what, () => closeMenu());
+document.addEventListener('scroll', () => closeMenu(), true);
 document.addEventListener('submit', e => { e.preventDefault(); if (e.target.dataset.form === 'title') { const name = $('#new-title').value.trim(); if (name) add('title', null, { name }); else $('#new-title').focus(); } });
 document.addEventListener('input', e => { const { id, f } = e.target.dataset; if (f && e.target.nodeName !== 'SELECT') { edit(id, f, e.target.value); render(); } });
-document.addEventListener('change', e => { const { id, f, up } = e.target.dataset; if (f && e.target.nodeName === 'SELECT') { edit(id, f, f === 'frames' ? +e.target.value : e.target.value); render(); } if (up) { const files = [...e.target.files]; e.target.value = ''; take(up, id, files); } });
+document.addEventListener('change', e => { const { id, f, up } = e.target.dataset; if (e.target.id === 'read-into') { into = e.target.value; render(); } if (f && e.target.nodeName === 'SELECT') { edit(id, f, f === 'frames' ? +e.target.value : e.target.value); render(); } if (up) { const files = [...e.target.files]; e.target.value = ''; take(up, id, files); } });
 const b64 = file => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result.slice(r.result.indexOf(',') + 1)); r.onerror = () => no(new Error(`${file.name} couldn't be read.`)); r.readAsDataURL(file); });
 async function take(kind, id, files) {
   try {
     if (kind === 'recording') return files[0] && await act('recording', { id, b64: await b64(files[0]) });
     const pics = files.filter(f => f.type.startsWith('image/')); if (!pics.length) return files.length && toast('Those files aren\'t pictures.');
     if (kind === 'panel') return await act('image', { id, b64: await b64(pics[0]) });
+    if (kind === 'read') {  // they wait here until Start is pressed
+      if (starting) return;
+      const fresh = pics.filter(f => !chosen.some(c => c.file.name === f.name && c.file.size === f.size && c.file.lastModified === f.lastModified)), room = MOST - chosen.length;
+      for (const file of fresh.slice(0, room)) chosen.push({ key: ++seq, file, url: URL.createObjectURL(file) });
+      chosen.sort((a, b) => a.file.name.localeCompare(b.file.name, undefined, { numeric: true })); render();
+      return fresh.length > room && toast(`Up to ${MOST} pictures can be read at once. The rest were left out.`);
+    }
     pics.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })); let n = 0;
     for (const f of pics) {
       toast(`Adding panel ${++n} of ${pics.length}…`);

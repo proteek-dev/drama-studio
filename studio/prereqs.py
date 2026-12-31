@@ -73,7 +73,7 @@ def mark(path):
 
 
 class Checked:
-    """Files whose fingerprint was right, with their size and date, so a start doesn't have to read 47 GB again."""
+    """Files whose fingerprint was right, with their size and date, so a start doesn't have to read 56 GB again."""
     lock = threading.Lock()
 
     @staticmethod
@@ -168,7 +168,7 @@ def computer():
     if long:
         add("Folder", str(ROOT), "warn", "Windows has trouble with long folder names. Move Drama Studio somewhere short, such as C:\\DramaStudio.")
     if re.search(r"OneDrive|Dropbox|Google ?Drive|iCloud|Mobile Documents", str(ROOT), re.I):
-        add("Folder", str(ROOT), "warn", "This folder is synced to the cloud, which would upload about 50 GB. Move Drama Studio out of it first.")
+        add("Folder", str(ROOT), "warn", "This folder is synced to the cloud, which would upload about 60 GB. Move Drama Studio out of it first.")
     return rows
 
 

@@ -1,5 +1,5 @@
-# Starts Drama Studio on a fresh Windows PC and a fresh Mac, the way a new user would, and plays through a first day.
-# The video model isn't downloaded here: it is large, these machines have no suitable graphics card, and its licence doesn't cover the country they are in.
+# Starts Drama Studio on a fresh Windows PC, the way a new user would, and plays through a first day. The Mac is tested by hand: the app is built on one.
+# The video model isn't downloaded here: it is large, this machine has no suitable graphics card, and its licence doesn't cover the country it is in.
 name: Check
 on:
   push:
@@ -13,14 +13,8 @@ concurrency:
   cancel-in-progress: true
 jobs:
   first-day:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - {name: Windows, os: windows-latest, python: runtime\python\python.exe}
-          - {name: Mac, os: macos-15, python: runtime/python/bin/python3}
-    name: First day on ${{ matrix.name }}
-    runs-on: ${{ matrix.os }}
+    name: First day on Windows
+    runs-on: windows-latest
     timeout-minutes: 90
     env:
       STUDIO_ALLOW: "1"
@@ -30,22 +24,20 @@ jobs:
       PYTHONUTF8: "1"
     steps:
       - uses: actions/checkout@v7
-      - name: Double-click (Windows)
-        if: runner.os == 'Windows'
+      - name: Double-click
         shell: cmd
         run: call "Drama Studio (Windows).bat"
-      - name: Double-click (Mac)
-        if: runner.os == 'macOS'
-        run: ./"Drama Studio (Mac).command"
       - name: Downloader tests
-        run: ${{ matrix.python }} tests/test_downloads.py
+        run: runtime\python\python.exe tests/test_downloads.py
       - name: Play through a first day
-        run: ${{ matrix.python }} tests/first_run.py
+        run: runtime\python\python.exe tests/first_run.py
+      - name: Picture reading tests (they need the libraries that the first day installs)
+        run: runtime\python\python.exe tests/test_reading.py
       - name: Start again, once more while it is open, and from the icon
         run: |
-          ${{ matrix.python }} studio/launch.py --no-window
-          ${{ matrix.python }} studio/launch.py --no-window
-          ${{ matrix.python }} tests/first_run.py --no-voice --no-comfy --icon
+          runtime\python\python.exe studio/launch.py --no-window
+          runtime\python\python.exe studio/launch.py --no-window
+          runtime\python\python.exe tests/first_run.py --no-voice --no-comfy --icon
       - name: Logs
         if: always()
         shell: bash

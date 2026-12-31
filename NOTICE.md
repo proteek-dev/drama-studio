@@ -8,6 +8,7 @@ The setup screen downloads the parts below from their makers, onto your computer
 | [MiniMax H3](https://huggingface.co/MiniMaxAI/MiniMax-H3) | Draws the video | [MiniMax H3 Community License](https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/LICENSE) |
 | [H3, smaller version](https://huggingface.co/Abiray/MiniMax-H3-Pruned-GGUF), [H3 decoders](https://huggingface.co/Comfy-Org/MiniMax-H3) | The H3 files that are downloaded | MiniMax H3 Community License |
 | [Qwen3-VL for H3](https://huggingface.co/realrebelai/MiniMax-H3_GGUFs) | Reads the panel and the words | Apache 2.0 for Qwen3-VL. This repackaged file states no licence of its own. |
+| [Qwen3.5](https://huggingface.co/Comfy-Org/Qwen3.5) | Reads the pictures you upload and plans from them | Apache 2.0 |
 | [Turbo add-on](https://huggingface.co/drbaph/MiniMax-H3-Turbo-Lora-ComfyUI) | Renders in 8 steps | Apache 2.0 |
 | [Fight motion add-on](https://huggingface.co/kentskooking/MiniMax-H3-Motion-LoRAs) | Livelier 2D movement | MIT |
 | [SeedVR2](https://huggingface.co/Comfy-Org/SeedVR2) | Sharpens clips | Apache 2.0 |
